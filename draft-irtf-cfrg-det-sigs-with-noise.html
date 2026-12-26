@@ -8,28 +8,32 @@
 <meta content="John Preuß Mattsson" name="author">
 <meta content="Erik Thormarker" name="author">
 <meta content="Sini Ruohomaa" name="author">
+<meta content="Danny Niu" name="author">
 <meta content="
-       Deterministic elliptic-curve signatures such as deterministic ECDSA and EdDSA have gained popularity over randomized ECDSA as their security does not depend on a source of high-quality randomness. Recent research, however, has found that implementations of these signature algorithms may be vulnerable to certain side-channel and fault injection attacks due to their deterministic nature. One countermeasure to such attacks is hedged signatures where the calculation of the per-message secret number includes both fresh randomness and the message. This document updates RFC 6979 and RFC 8032 to recommend hedged constructions in deployments where side-channel attacks and fault injection attacks are a concern. The updates are invisible to the validator of the signature and compatible with existing ECDSA and EdDSA validators. 
+       Deterministic elliptic-curve signatures such as deterministic ECDSA and EdDSA have gained popularity over randomized ECDSA as their security does not depend on a source of high-quality randomness. Recent research, however, has found that implementations of these signature algorithms may be vulnerable to certain side-channel and fault injection attacks due to their deterministic nature. One countermeasure to such attacks is hedged signatures where the calculation of the per-message secret number includes both fresh randomness and the message. This document updates RFC 6979 and RFC 8032 to recommend hedged constructions in deployments where side-channel attacks and fault injection attacks are a concern. Signature verification is unchanged. 
     " name="description">
-<meta content="xml2rfc 3.28.0" name="generator">
-<meta content="next generation" name="keyword">
-<meta content="unicorn" name="keyword">
-<meta content="sparkling distributed ledger" name="keyword">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="hedged signatures" name="keyword">
+<meta content="deterministic signatures" name="keyword">
+<meta content="ECDSA" name="keyword">
+<meta content="EdDSA" name="keyword">
+<meta content="side-channel attacks" name="keyword">
+<meta content="fault injection attacks" name="keyword">
 <meta content="draft-irtf-cfrg-det-sigs-with-noise-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.28.0
-    Python 3.12.9
-    ConfigArgParse 1.7
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
-    intervaltree 3.1.0
-    Jinja2 3.1.5
-    lxml 5.3.0
-    platformdirs 4.3.6
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.2
-    requests 2.32.3
-    setuptools 70.3.0
-    wcwidth 0.2.13
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-irtf-cfrg-det-sigs-with-noise.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -65,7 +69,6 @@
   src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
   unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-
 @font-face {
   font-family: 'Lora';
   font-style: italic;
@@ -114,7 +117,6 @@
   src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-
 @font-face {
   font-family: 'Lora';
   font-style: normal;
@@ -170,7 +172,7 @@
   font-weight: 400;
   font-display: swap;
   src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: 'Oxygen Mono';
@@ -178,7 +180,7 @@
   font-weight: 400;
   font-display: swap;
   src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -295,16 +297,19 @@ h1, h2, h3, h4, h5, h6 {
   font-size-adjust: 0.5;
   color: var(--title-color);
 }
-h1#title {
-  font-size: 32px;
-  line-height: 40px;
-  clear: both;
-}
-h1#title, h1#rfcnum {
-  margin: 1.5em 0 0.2em;
-}
-h1#rfcnum + h1#title {
-  margin: 0.2em 0;
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
 }
 
 h1, h2, h3 {
@@ -324,10 +329,10 @@ h4, h5, h6 {
 #abstract+p {
   font-size: 18px;
   line-height: 24px;
-}
-#abstract+p code, #abstract+p samp, #abstract+p tt {
-  font-size: 16px;
-  line-height: 0;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
 }
 
 p {
@@ -338,59 +343,59 @@ p {
 div {
   margin: 0;
 }
-.alignRight.art-text {
-  background-color: var(--highlight-color);
-  border: 1px solid var(--line-color);
-  border-radius: 3px;
-  padding: 0.5em 1em 0;
-  margin-bottom: 0.5em;
-}
-.alignRight.art-text pre {
-  padding: 0;
-  width: auto;
-}
 .alignRight {
   margin: 1em 0;
-}
-.alignRight > *:first-child {
-  border: none;
-  margin: 0;
-  float: right;
-  clear: both;
-}
-.alignRight > *:nth-child(2) {
-  clear: both;
-  display: block;
-  border: none;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
 }
 svg {
   display: block;
-}
-/* font-family isn't space-separated, but =~ will have to do */
-svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
-  font-family: var(--font-mono);
-}
-.alignCenter.art-text {
-  background-color: var(--highlight-color);
-  border: 1px solid var(--line-color);
-  border-radius: 3px;
-  padding: 0.5em 1em 0;
-  margin-bottom: 0.5em;
-}
-.alignCenter.art-text pre {
-  padding: 0;
-  width: auto;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
 }
 .alignCenter {
   margin: 1em 0;
-}
-.alignCenter > *:first-child {
-  border: none;
-  /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
-     support flexbox yet.
-  */
-  display: table;
-  margin: 0 auto;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
 }
 
 /* lists */
@@ -428,26 +433,25 @@ dl {
     --indent: 5ch;
     & > dt {
       min-width: calc(var(--indent) - 2ch);
+      float: none;
     }
-  }
-  &.olPercent > dt {
-    float: none;
   }
 
   dl > dd > & {
     margin-top: 0.5em;
     margin-bottom: 0;
   }
-}
-dl:not(.dlNewline) > dt {
-  float: left;
-  margin-right: 2ch;
-  min-width: 8ch;
-}
-dl > dd {
-  margin-bottom: .8em;
-  margin-left: var(--indent) !important; /* stupid element overrides */
-  min-height: 2ex;
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
 }
 :is(dl.compact, .dlCompact) > dd {
   margin-bottom: 0;
@@ -463,20 +467,22 @@ dl > dd {
 }
 
 /* links */
-a, a[href].selfRef:hover {
+a {
   text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
 }
-a[href] {
-  color: var(--link-color);
-}
-a[href].selfRef, .iref + a[href].internal {
+.iref + a[href].internal {
   color: var(--text-color);
-}
-a[href]:hover {
-  text-decoration: underline;
-}
-a[href].selfRef:hover {
-  background-color: var(--highlight-color);
 }
 a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
   white-space: nowrap;
@@ -512,9 +518,9 @@ img {
 figure {
   margin: 0.5em 0;
   padding: 0;
-}
-figure blockquote {
-  margin: 0.8em 0.4em 0.4em;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
 }
 figcaption, caption {
   font-style: italic;
@@ -524,17 +530,19 @@ figcaption, caption {
 }
 @media screen {
   /* Auto-collapse boilerplate. */
-  :is(#status-of-memo, #copyright) p {
-    margin: -2px 0;
-    max-height: 0;
-    transition: max-height 2s ease, margin 0.5s ease 0.5s;
-    overflow: hidden;
-  }
-  :is(#status-of-memo, #copyright):hover p,
-  :is(#status-of-memo, #copyright) h2:target ~ p {
-    margin: 0.5em 0;
-    max-height: 500px;
-    overflow: auto;
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
   }
   pre, svg {
     display: inline-block;
@@ -570,6 +578,7 @@ aside, blockquote {
 }
 blockquote {
   margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
 }
 cite {
   display: block;
@@ -583,25 +592,17 @@ table {
   max-width: 100%;
   margin: 0 0 1em;
   border-collapse: collapse;
-}
-table.right {
-  margin-left: auto;
-}
-table.center {
-  margin-left: auto;
-  margin-right: auto;
-}
-table.left {
-  margin-right: auto;
-}
-table .text-left {
-  text-align: left;
-}
-table .text-center {
-  text-align: center;
-}
-table .text-right {
-  text-align: right;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
 }
 
 thead, tbody {
@@ -621,13 +622,6 @@ th {
 :is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
   background-color: var(--highlight-color);
 }
-table caption {
-  margin: 0;
-  padding: 3px 0 3px 1em;
-}
-table p {
-  margin: 0;
-}
 
 /* pilcrow */
 a.pilcrow {
@@ -638,18 +632,16 @@ a.pilcrow {
     color: var(--pilcrow-weak);
     &:hover { text-decoration: none; }
   }
-}
-@media not print {
-  :hover > a.pilcrow {
-    opacity: 1;
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
   }
-  a.pilcrow[href]:hover {
-    color: var(--pilcrow-strong);
-    background-color: transparent;
-  }
-}
-@media print {
-  a.pilcrow {
+  @media print {
     display: none;
   }
 }
@@ -708,9 +700,9 @@ sub, sup {
   font-size: 0.9em;
   font-style: italic;
   margin-top: 2em;
-}
-.docInfo .prepared {
-  float: right;
+  & .prepared {
+    float: right;
+  }
 }
 
 /* table of contents */
@@ -800,23 +792,27 @@ hr.addr {
   max-width: calc(100% - 16px);
 }
 @media (min-width: 500px) {
-  #authors-addresses > section {
-    column-count: 2;
-    column-gap: 20px;
-  }
-  #authors-addresses > section > h2 {
-    column-span: all;
-  }
-  /* hack for break-inside: avoid-column */
-  #authors-addresses address {
-    display: inline-block;
-    break-inside: avoid-column;
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
   }
 }
 
 /* Comments */
-.rfcEditorRemove p:first-of-type {
-  font-style: italic;
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
 }
 .cref {
   background-color: rgba(249, 232, 105, 0.3);
@@ -827,19 +823,21 @@ hr.addr {
 }
 
 @media screen {
-  #toc nav {
-    font-family: var(--font-title);
-    font-weight: 360;
-    & > ul { margin-bottom: 2em; }
-    & ul {
-      margin: 0 0 0 4px;
-      & :is(p, li) {
-        margin: 2px 0;
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
       }
     }
-  }
-  #toc a.toplink {
-    float: right;
+    & a.toplink {
+      float: right;
+    }
   }
 }
 @media not screen {
@@ -860,54 +858,54 @@ hr.addr {
     margin: 0;
     border-bottom: 1px solid #ccc;
     opacity: 0.6;
-  }
-  #toc h2 {
-    margin: 0;
-    padding: 2px 0 2px 6px;
-    padding-right: 1em;
-    font-size: 18px;
-    line-height: 24px;
-    min-width: 190px;
-    text-align: right;
-    background-color: #444;
-    color: white;
-    cursor: pointer;
-    &::before { /* css hamburger */
-      float: right;
-      position: relative;
-      width: 1em;
-      height: 1px;
-      left: -164px;
-      margin: 8px 0 0 0;
-      background: white none repeat scroll 0 0;
-      box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
-      content: "";
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
     }
-  }
-  #toc nav {
-    display: none;
-    background-color: var(--background-color);
-    padding: 0.5em 1em 1em;
-    overflow: auto;
-    overscroll-behavior: contain;
-    height: calc(100vh - 48px);
-    border-left: 1px solid #ddd;
-  }
-  #toc.active {
-    opacity: 1;
-    & nav { display: block; }
-  }
-  /* Make the collapsed ToC header render white on gray also when it's a link */
-  #toc h2 a,
-  #toc h2 a:is(:link, :focus, :hover),
-  #toc a.toplink,
-  #toc a.toplink:hover {
-    color: white;
-    background-color: #444;
-    text-decoration: none;
-  }
-  #toc a.toplink {
-    margin: 2px 0.5em 0;
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
   }
 }
 
@@ -926,26 +924,26 @@ hr.addr {
     margin: 0;
     padding: 0;
     z-index: 1;
-  }
-  #toc h2 {
-    margin: 0;
-    padding: 0.25em 1em 1em 0;
-  }
-  #toc nav {
-    display: block;
-    height: calc(90vh - 84px);
-    bottom: 0;
-    padding: 0.5em 0 2em;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
   }
   img { /* future proofing */
     max-width: 100%;
     height: auto;
-  }
-  #toc a.toplink {
-    margin: 8px 0.5em 0;
   }
 }
 
@@ -961,12 +959,13 @@ hr.addr {
   #n-copyright-notice {
     border-bottom: none;
   }
-  #toc, #n-introduction {
-    page-break-before: always;
-  }
   #toc {
+    page-break-before: always;
     border-top: none;
     padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
   }
   figure, pre, .vcard {
     page-break-inside: avoid;
@@ -1028,17 +1027,19 @@ hr.addr {
 }
 
 /* SVG Trick: a prefix match works because only black and white are allowed */
-svg :is([stroke="black"], [stroke^="#000"]) {
-  stroke: var(--text-color);
-}
-svg :is([stroke="white"], [stroke^="#fff"]) {
-  stroke: var(--background-color);
-}
-svg :is([fill="black"], [fill^="#000"], :not([fill])) {
-  fill: var(--text-color);
-}
-svg :is([fill="white"], [fill^="#fff"]) {
-  fill: var(--background-color);
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
 }
 </style>
 
@@ -1048,11 +1049,11 @@ svg :is([fill="white"], [fill^="#fff"]) {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">Hedged ECDSA and EdDSA Signatures</td>
-<td class="right">March 2025</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Preuß Mattsson, et al.</td>
-<td class="center">Expires 4 September 2025</td>
+<td class="center">Expires 29 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1068,12 +1069,12 @@ svg :is([fill="white"], [fill^="#fff"]) {
 <a href="https://www.rfc-editor.org/rfc/rfc6979" class="eref">6979</a>, <a href="https://www.rfc-editor.org/rfc/rfc8032" class="eref">8032</a> (if approved)</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2025-03-03" class="published">3 March 2025</time>
+<time datetime="2026-12-26" class="published">26 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2025-09-04">4 September 2025</time></dd>
+<dd class="expires"><time datetime="2027-06-29">29 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1088,13 +1089,16 @@ svg :is([fill="white"], [fill^="#fff"]) {
       <div class="author-name">S. Ruohomaa</div>
 <div class="org">Ericsson</div>
 </div>
+<div class="author">
+      <div class="author-name">D. Niu</div>
+</div>
 </dd>
 </dl>
 </div>
 <h1 id="title">Hedged ECDSA and EdDSA Signatures</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">Deterministic elliptic-curve signatures such as deterministic ECDSA and EdDSA have gained popularity over randomized ECDSA as their security does not depend on a source of high-quality randomness. Recent research, however, has found that implementations of these signature algorithms may be vulnerable to certain side-channel and fault injection attacks due to their deterministic nature. One countermeasure to such attacks is hedged signatures where the calculation of the per-message secret number includes both fresh randomness and the message. This document updates RFC 6979 and RFC 8032 to recommend hedged constructions in deployments where side-channel attacks and fault injection attacks are a concern. The updates are invisible to the validator of the signature and compatible with existing ECDSA and EdDSA validators.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-1">Deterministic elliptic-curve signatures such as deterministic ECDSA and EdDSA have gained popularity over randomized ECDSA as their security does not depend on a source of high-quality randomness. Recent research, however, has found that implementations of these signature algorithms may be vulnerable to certain side-channel and fault injection attacks due to their deterministic nature. One countermeasure to such attacks is hedged signatures where the calculation of the per-message secret number includes both fresh randomness and the message. This document updates RFC 6979 and RFC 8032 to recommend hedged constructions in deployments where side-channel attacks and fault injection attacks are a concern. Signature verification is unchanged.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1131,7 +1135,7 @@ svg :is([fill="white"], [fill^="#fff"]) {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 4 September 2025.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 29 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1140,7 +1144,7 @@ svg :is([fill="white"], [fill^="#fff"]) {
 <a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
         </h2>
 <p id="section-boilerplate.2-1">
-            Copyright (c) 2025 IETF Trust and the persons identified as the
+            Copyright (c) 2026 IETF Trust and the persons identified as the
             document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.2-2">
             This document is subject to BCP 78 and the IETF Trust's Legal
@@ -1158,50 +1162,132 @@ svg :is([fill="white"], [fill^="#fff"]) {
         </h2>
 <nav class="toc"><ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
-            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
-            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-used-in-this-do" class="internal xref">Conventions Used in This Document</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
-            <p id="section-toc.1-1.3.1" class="keepWithNext"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-hedged-eddsa" class="internal xref">Hedged EdDSA</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
-            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-hedged-ecdsa" class="internal xref">Hedged ECDSA</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
-            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
-            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
+            <p id="section-toc.1-1.1.1"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
 <ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
-                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-hedged-ed25519" class="internal xref">Hedged Ed25519</a></p>
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-randomized-and-deterministi" class="internal xref">Randomized and Deterministic Signatures</a></p>
 </li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
-                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-hedged-ecdsa-with-p-256-and" class="internal xref">Hedged ECDSA with P-256 and SHA-256</a></p>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-attacks-on-deterministic-si" class="internal xref">Attacks on Deterministic Signatures</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.3">
+                <p id="section-toc.1-1.1.2.3.1" class="keepWithNext"><a href="#section-1.3" class="auto internal xref">1.3</a>.  <a href="#name-hedged-signatures" class="internal xref">Hedged Signatures</a></p>
 </li>
             </ul>
 </li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-used-in-this-do" class="internal xref">Conventions Used in This Document</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-hedged-eddsa" class="internal xref">Hedged EdDSA</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-hedged-ecdsa" class="internal xref">Hedged ECDSA</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-ecdsa-with-shake-and-kmac" class="internal xref">ECDSA with SHAKE and KMAC</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-hmac-with-another-hash-func" class="internal xref">HMAC with Another Hash Function</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-derandomized-signing-interf" class="internal xref">Derandomized Signing Interface</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-algorithm-names-and-identif" class="internal xref">Algorithm Names and Identifiers</a></p>
+</li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
-            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-references" class="internal xref">References</a></p>
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
-                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-randomness-and-reuse-of-z" class="internal xref">Randomness and Reuse of Z</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
-                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-security-properties" class="internal xref">Security Properties</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-side-channel-and-fault-inje" class="internal xref">Side-Channel and Fault Injection Attacks</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.4">
+                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-key-reuse" class="internal xref">Key Reuse</a></p>
 </li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
-            <p id="section-toc.1-1.8.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-change-log" class="internal xref">Change log</a></p>
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
-            <p id="section-toc.1-1.9.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
-            <p id="section-toc.1-1.10.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+            <p id="section-toc.1-1.10.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-test-vectors" class="internal xref">Test Vectors</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-hedged-eddsa-2" class="internal xref">Hedged EdDSA</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1.2.1">
+                    <p id="section-toc.1-1.10.2.1.2.1.1"><a href="#appendix-A.1.1" class="auto internal xref">A.1.1</a>.  <a href="#name-hedged-ed25519" class="internal xref">Hedged Ed25519</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1.2.2">
+                    <p id="section-toc.1-1.10.2.1.2.2.1"><a href="#appendix-A.1.2" class="auto internal xref">A.1.2</a>.  <a href="#name-hedged-ed25519ctx" class="internal xref">Hedged Ed25519ctx</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1.2.3">
+                    <p id="section-toc.1-1.10.2.1.2.3.1"><a href="#appendix-A.1.3" class="auto internal xref">A.1.3</a>.  <a href="#name-hedged-ed25519ph" class="internal xref">Hedged Ed25519ph</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1.2.4">
+                    <p id="section-toc.1-1.10.2.1.2.4.1"><a href="#appendix-A.1.4" class="auto internal xref">A.1.4</a>.  <a href="#name-hedged-ed448" class="internal xref">Hedged Ed448</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1.2.5">
+                    <p id="section-toc.1-1.10.2.1.2.5.1"><a href="#appendix-A.1.5" class="auto internal xref">A.1.5</a>.  <a href="#name-hedged-ed448ph" class="internal xref">Hedged Ed448ph</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2">
+                <p id="section-toc.1-1.10.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-hedged-ecdsa-2" class="internal xref">Hedged ECDSA</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2.2.1">
+                    <p id="section-toc.1-1.10.2.2.2.1.1"><a href="#appendix-A.2.1" class="auto internal xref">A.2.1</a>.  <a href="#name-p-256-with-sha-256" class="internal xref">P-256 with SHA-256</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2.2.2">
+                    <p id="section-toc.1-1.10.2.2.2.2.1"><a href="#appendix-A.2.2" class="auto internal xref">A.2.2</a>.  <a href="#name-p-384-with-sha-384" class="internal xref">P-384 with SHA-384</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2.2.3">
+                    <p id="section-toc.1-1.10.2.2.2.3.1"><a href="#appendix-A.2.3" class="auto internal xref">A.2.3</a>.  <a href="#name-p-521-with-sha-512" class="internal xref">P-521 with SHA-512</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2.2.4">
+                    <p id="section-toc.1-1.10.2.2.2.4.1"><a href="#appendix-A.2.4" class="auto internal xref">A.2.4</a>.  <a href="#name-p-256-with-shake128-and-kma" class="internal xref">P-256 with SHAKE128 and KMAC128</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2.2.5">
+                    <p id="section-toc.1-1.10.2.2.2.5.1"><a href="#appendix-A.2.5" class="auto internal xref">A.2.5</a>.  <a href="#name-p-384-with-shake256-and-kma" class="internal xref">P-384 with SHAKE256 and KMAC256</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2.2.6">
+                    <p id="section-toc.1-1.10.2.2.2.6.1"><a href="#appendix-A.2.6" class="auto internal xref">A.2.6</a>.  <a href="#name-p-521-with-shake256-and-kma" class="internal xref">P-521 with SHAKE256 and KMAC256</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-implementation-status" class="internal xref">Implementation Status</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-change-log" class="internal xref">Change log</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
 </li>
         </ul>
 </nav>
@@ -1212,14 +1298,36 @@ svg :is([fill="white"], [fill^="#fff"]) {
       <h2 id="name-introduction">
 <a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
       </h2>
-<p id="section-1-1">In Elliptic-Curve Cryptography (ECC) signature algorithms, the per-message secret number has traditionally been generated from a random number generator (RNG). The security of such algorithms depends on the cryptographic quality of the random number generation and biases in the randomness may have catastrophic effects such as compromising private keys (see e.g., <span>[<a href="#Bernstein19" class="cite xref">Bernstein19</a>]</span>). Repeated per-message secret numbers have caused several severe security accidents in practice. As stated in <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>, the need for a cryptographically secure source of randomness is also a hindrance to deployment of randomized ECDSA <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> in architectures where secure random number generation is challenging, in particular, embedded IoT systems and smartcards. <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> does however state that smartcards typically have a high-quality RNG on board, which makes it significantly easier and faster to use the RNG instead of doing a hash computation.<a href="#section-1-1" class="pilcrow">¶</a></p>
-<p id="section-1-2">In deterministic ECC signatures schemes such as Deterministic Elliptic Curve Digital Signature Algorithm (ECDSA) <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span><span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> and Edwards-curve Digital Signature Algorithm (EdDSA) <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>, the per-message secret number is instead generated in a fully deterministic way as a function of the message and the private key. Except for key generation, the security of such deterministic signatures does not rely on a source of high-quality randomness. This makes verification of implementations easier. As they are presumed to be safer, deterministic signatures have gained popularity and are referenced and recommended by a large number of recent RFCs <span>[<a href="#RFC8037" class="cite xref">RFC8037</a>]</span> <span>[<a href="#RFC8080" class="cite xref">RFC8080</a>]</span> <span>[<a href="#RFC8225" class="cite xref">RFC8225</a>]</span> <span>[<a href="#RFC8387" class="cite xref">RFC8387</a>]</span> <span>[<a href="#RFC8410" class="cite xref">RFC8410</a>]</span> <span>[<a href="#RFC8411" class="cite xref">RFC8411</a>]</span> <span>[<a href="#RFC8419" class="cite xref">RFC8419</a>]</span> <span>[<a href="#RFC8420" class="cite xref">RFC8420</a>]</span> <span>[<a href="#RFC8422" class="cite xref">RFC8422</a>]</span> <span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span> <span>[<a href="#RFC8463" class="cite xref">RFC8463</a>]</span> <span>[<a href="#RFC8550" class="cite xref">RFC8550</a>]</span> <span>[<a href="#RFC8591" class="cite xref">RFC8591</a>]</span> <span>[<a href="#RFC8608" class="cite xref">RFC8608</a>]</span> <span>[<a href="#RFC8624" class="cite xref">RFC8624</a>]</span> <span>[<a href="#RFC9053" class="cite xref">RFC9053</a>]</span>.<a href="#section-1-2" class="pilcrow">¶</a></p>
-<p id="section-1-3">Side-channel attacks are potential attack vectors for implementations of cryptographic algorithms. Side-Channel attacks can in general be classified along three orthogonal axes: passive vs. active, physical vs. logical, and local vs. remote <span>[<a href="#SideChannel" class="cite xref">SideChannel</a>]</span>. It has been demonstrated how side-channel attacks such as power analysis <span>[<a href="#BCPST14" class="cite xref">BCPST14</a>]</span> and timing attacks <span>[<a href="#Minerva19" class="cite xref">Minerva19</a>]</span> <span>[<a href="#TPM-Fail19" class="cite xref">TPM-Fail19</a>]</span> allow for practical recovery of the private key in some existing implementations of randomized ECDSA. <span>[<a href="#BSI" class="cite xref">BSI</a>]</span> summarizes minimum requirements for evaluating side-channel attacks of elliptic curve implementations and writes that deterministic ECDSA and EdDSA requires extra care. The deterministic ECDSA specification <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> notes that the deterministic generation of per-message secret numbers may be useful to an attacker in some forms of side-channel attacks and as stated in <span>[<a href="#Minerva19" class="cite xref">Minerva19</a>]</span>, deterministic signatures like <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> and <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> might help an attacker to reduce the noise in the side-channel when the same message it signed multiple times. Recent research <span>[<a href="#SH16" class="cite xref">SH16</a>]</span> <span>[<a href="#BP16" class="cite xref">BP16</a>]</span> <span>[<a href="#RP17" class="cite xref">RP17</a>]</span> <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#SBBDS17" class="cite xref">SBBDS17</a>]</span> <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span> <span>[<a href="#SB18" class="cite xref">SB18</a>]</span> <span>[<a href="#WPB19" class="cite xref">WPB19</a>]</span> <span>[<a href="#AOTZ19" class="cite xref">AOTZ19</a>]</span> <span>[<a href="#FG19" class="cite xref">FG19</a>]</span> have theoretically and experimentally analyzed the resistance of deterministic ECC signature algorithms against side-channel and fault injection attacks. The conclusions are that deterministic signature algorithms have theoretical weaknesses against certain instances of these types of attacks and that the attacks are practically feasibly in some environments. These types of attacks may be of particular concern for hardware implementations such as embedded IoT devices and smartcards where the adversary can be assumed to have access to the device to induce faults and measure its side-channels such as timing information, power consumption, electromagnetic leaks, or sound with low signal-to-noise ratio. A good summary of fault attacks in given by <span>[<a href="#Cao20" class="cite xref">Cao20</a>]</span>. See also the discussions and references in <span>[<a href="#Comments-186-5" class="cite xref">Comments-186-5</a>]</span>.<a href="#section-1-3" class="pilcrow">¶</a></p>
-<p id="section-1-4">Fault attacks may also be possible without physical access to the device. RowHammer <span>[<a href="#RowHammer14" class="cite xref">RowHammer14</a>]</span> showed how an attacker to induce DRAM bit-flips in memory areas the attacker should not have access to. Plundervolt <span>[<a href="#Plundervolt19" class="cite xref">Plundervolt19</a>]</span> showed how an attacker with root access can use frequency and voltage scaling interfaces to induce faults that bypass even secure execution technologies. RowHammer can e.g., be used in operating systems with several processes or cloud scenarios with virtualized servers. Protocols like TLS, SSH, and IKEv2 that add a random number to the message to be signed mitigate some types of attacks <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span>.<a href="#section-1-4" class="pilcrow">¶</a></p>
-<p id="section-1-5">Government agencies are clearly concerned about these attacks. In <span>[<a href="#Notice-186-5" class="cite xref">Notice-186-5</a>]</span> and <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>, NIST warns about side-channel and fault injection attacks, but states that deterministic ECDSA may be desirable for devices that lack good randomness. The quantum-resistant ML-DSA <span>[<a href="#FIPS-204" class="cite xref">FIPS-204</a>]</span> standardized by NIST uses hedged signing by default. BSI has published <span>[<a href="#BSI" class="cite xref">BSI</a>]</span> and researchers from BSI have co-authored two research papers <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span> on attacks on deterministic signatures. For many industries it is important to be compliant with both RFCs and government publications, alignment between IETF, NIST, and BSI recommendations would be preferable.<a href="#section-1-5" class="pilcrow">¶</a></p>
-<p id="section-1-6">Note that deriving per-message secret number deterministically, is also insecure in a multi-party signature setting <span>[<a href="#RFC9591" class="cite xref">RFC9591</a>]</span>.<a href="#section-1-6" class="pilcrow">¶</a></p>
-<p id="section-1-7">One countermeasure to entropy failures, side-channel attacks, and fault injection attacks recommended by <span>[<a href="#Langley13" class="cite xref">Langley13</a>]</span> <span>[<a href="#RP17" class="cite xref">RP17</a>]</span> <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#SBBDS17" class="cite xref">SBBDS17</a>]</span> <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span> <span>[<a href="#SB18" class="cite xref">SB18</a>]</span> <span>[<a href="#AOTZ19" class="cite xref">AOTZ19</a>]</span> <span>[<a href="#FG19" class="cite xref">FG19</a>]</span> and implemented in <span>[<a href="#OpenSSL13a" class="cite xref">OpenSSL13a</a>]</span> <span>[<a href="#OpenSSL13b" class="cite xref">OpenSSL13b</a>]</span> <span>[<a href="#XEdDSA" class="cite xref">XEdDSA</a>]</span> <span>[<a href="#libSodium" class="cite xref">libSodium</a>]</span> <span>[<a href="#libHydrogen" class="cite xref">libHydrogen</a>]</span> is to generate the per-message secret number from a random string, a secret key, and the message. This combines the security benefits of fully randomized per-message secret numbers with the security benefits of fully deterministic secret numbers. Such a hedged construction protects against key compromise due to weak random number generation, but still effectively prevents many side-channel and fault injection attacks that exploit determinism. Hedged constructions require minor changes to the implementation and does not increase the number of elliptic curve point multiplications and is therefore suitable for constrained IoT. Section 3.6 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> describes a variant of deterministic ECDSA that adds non-repeating additional data k' to the per-message secret number generation. Adding randomness to EdDSA is not compliant with <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>. <span>[<a href="#Kampanakis16" class="cite xref">Kampanakis16</a>]</span> describes an alternative <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> compliant approach where message specific pseudo-random information is used as an additional input to the random number generation to create per-message secret number. <span>[<a href="#Bernstein14" class="cite xref">Bernstein14</a>]</span> states that generation of the per-message secret number from a subset of a random string, a secret key, the message, and a message counter is common in DSA/ECDSA implementations.<a href="#section-1-7" class="pilcrow">¶</a></p>
-<p id="section-1-8">This document updates <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> and <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> to recommend hedged constructions in deployments where side-channel and fault injection attacks are a concern. The updates are invisible to the validator of the signature. Produced signatures remain fully compatible with unmodified ECDSA and EdDSA verifiers and existing key pairs can continue to be used. As the precise use of random bytes is specified, test vectors can still be produced, see <a href="#test" class="auto internal xref">Section 6</a>, and implementations can be tested against them.<a href="#section-1-8" class="pilcrow">¶</a></p>
+<p id="section-1-1">This document updates <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> and <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> to recommend hedged constructions in deployments where side-channel and fault injection attacks are a concern. Produced signatures remain fully compatible with unmodified ECDSA and EdDSA verifiers and existing key pairs can continue to be used. For new deployments with these concerns, it is RECOMMENDED to use Hedged EdDSA as specified in <a href="#HedgedEdDSA" class="auto internal xref">Section 3</a> rather than ECDSA. As the precise use of random bytes is specified, implementations can be tested against the test vectors in <a href="#test" class="auto internal xref">Appendix A</a> using the derandomized interface in <a href="#interface" class="auto internal xref">Section 5</a>.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<div id="randomized-and-deterministic-signatures">
+<section id="section-1.1">
+        <h3 id="name-randomized-and-deterministi">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-randomized-and-deterministi" class="section-name selfRef">Randomized and Deterministic Signatures</a>
+        </h3>
+<p id="section-1.1-1">In Elliptic-Curve Cryptography (ECC) signature algorithms, the per-message secret number has traditionally been generated from a random number generator (RNG). The security of such algorithms depends on the cryptographic quality of the random number generation and biases in the randomness may have catastrophic effects such as compromising private keys (see e.g., <span>[<a href="#Bernstein19" class="cite xref">Bernstein19</a>]</span>). Repeated per-message secret numbers have caused several severe security accidents in practice. As stated in <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>, the need for a cryptographically secure source of randomness is also a hindrance to deployment of randomized ECDSA <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> in architectures where secure random number generation is challenging, in particular, embedded IoT systems and smartcards. <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> does however state that smartcards typically have a high-quality RNG on board, which makes it significantly easier and faster to use the RNG instead of doing a hash computation.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<p id="section-1.1-2">In deterministic ECC signature schemes such as Deterministic Elliptic Curve Digital Signature Algorithm (ECDSA) <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> and Edwards-curve Digital Signature Algorithm (EdDSA) <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>, the per-message secret number is instead generated in a fully deterministic way as a function of the message and the private key. Except for key generation, the security of such deterministic signatures does not rely on a source of high-quality randomness. This makes verification of implementations easier. As they are presumed to be safer, deterministic signatures have gained popularity and are referenced and recommended by a large number of RFCs, for example <span>[<a href="#RFC8410" class="cite xref">RFC8410</a>]</span>, <span>[<a href="#RFC9053" class="cite xref">RFC9053</a>]</span>, and <span>[<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>.<a href="#section-1.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="attacks-on-deterministic-signatures">
+<section id="section-1.2">
+        <h3 id="name-attacks-on-deterministic-si">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-attacks-on-deterministic-si" class="section-name selfRef">Attacks on Deterministic Signatures</a>
+        </h3>
+<p id="section-1.2-1">Side-channel attacks are potential attack vectors for implementations of cryptographic algorithms. Side-channel attacks can in general be classified along three orthogonal axes: passive vs. active, physical vs. logical, and local vs. remote <span>[<a href="#SideChannel" class="cite xref">SideChannel</a>]</span>. Power analysis has been shown to recover the scalar used in an elliptic curve scalar multiplication <span>[<a href="#BCPST14" class="cite xref">BCPST14</a>]</span>, and timing attacks <span>[<a href="#Minerva19" class="cite xref">Minerva19</a>]</span> <span>[<a href="#TPM-Fail19" class="cite xref">TPM-Fail19</a>]</span> have allowed practical recovery of the private key in some existing implementations of randomized ECDSA. <span>[<a href="#BSI" class="cite xref">BSI</a>]</span> summarizes minimum requirements for evaluating side-channel attacks of elliptic curve implementations and writes that deterministic ECDSA and EdDSA require extra care. The deterministic ECDSA specification <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> notes that the deterministic generation of per-message secret numbers may be useful to an attacker in some forms of side-channel attacks and as stated in <span>[<a href="#Minerva19" class="cite xref">Minerva19</a>]</span>, deterministic signatures like <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> and <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> might help an attacker to reduce the noise in the side-channel when the same message is signed multiple times. Research <span>[<a href="#SH16" class="cite xref">SH16</a>]</span> <span>[<a href="#BP16" class="cite xref">BP16</a>]</span> <span>[<a href="#RP17" class="cite xref">RP17</a>]</span> <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#SBBDS17" class="cite xref">SBBDS17</a>]</span> <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span> <span>[<a href="#SB18" class="cite xref">SB18</a>]</span> <span>[<a href="#WPB19" class="cite xref">WPB19</a>]</span> <span>[<a href="#AOTZ19" class="cite xref">AOTZ19</a>]</span> <span>[<a href="#FG19" class="cite xref">FG19</a>]</span> has theoretically and experimentally analyzed the resistance of deterministic ECC signature algorithms against side-channel and fault injection attacks. The conclusions are that deterministic signature algorithms have theoretical weaknesses against certain instances of these types of attacks and that the attacks are practically feasible in some environments. These types of attacks may be of particular concern for hardware implementations such as embedded IoT devices and smartcards where the adversary can be assumed to have access to the device to induce faults and measure its side-channels such as timing information, power consumption, electromagnetic leaks, or sound with low signal-to-noise ratio. A good summary of fault attacks is given by <span>[<a href="#Cao20" class="cite xref">Cao20</a>]</span>. See also the discussions and references in <span>[<a href="#Comments-186-5" class="cite xref">Comments-186-5</a>]</span>.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+<p id="section-1.2-2">Fault attacks may also be possible without physical access to the device. RowHammer <span>[<a href="#RowHammer14" class="cite xref">RowHammer14</a>]</span> showed how an attacker can induce DRAM bit-flips in memory areas the attacker should not have access to. Plundervolt <span>[<a href="#Plundervolt19" class="cite xref">Plundervolt19</a>]</span> showed how an attacker with root access can use frequency and voltage scaling interfaces to induce faults that bypass even secure execution technologies. RowHammer can e.g., be used in operating systems with several processes or cloud scenarios with virtualized servers. Protocols like TLS, SSH, and IKEv2 that add a random number to the message to be signed mitigate some types of attacks <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span>.<a href="#section-1.2-2" class="pilcrow">¶</a></p>
+<p id="section-1.2-3">Government agencies have published warnings about these attacks. In <span>[<a href="#Notice-186-5" class="cite xref">Notice-186-5</a>]</span> and <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>, NIST warns about side-channel and fault injection attacks, but states that deterministic ECDSA may be desirable for devices that lack good randomness. The quantum-resistant ML-DSA <span>[<a href="#FIPS-204" class="cite xref">FIPS-204</a>]</span> standardized by NIST uses hedged signing by default. BSI has published <span>[<a href="#BSI" class="cite xref">BSI</a>]</span> and researchers from BSI have co-authored two research papers <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span> on attacks on deterministic signatures. For many industries it is important to be compliant with both RFCs and government publications.<a href="#section-1.2-3" class="pilcrow">¶</a></p>
+<p id="section-1.2-4">Note that the deterministic derivation of the per-message secret number is not secure in multi-party signature protocols such as FROST <span>[<a href="#RFC9591" class="cite xref">RFC9591</a>]</span>.<a href="#section-1.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="hedged-signatures">
+<section id="section-1.3">
+        <h3 id="name-hedged-signatures">
+<a href="#section-1.3" class="section-number selfRef">1.3. </a><a href="#name-hedged-signatures" class="section-name selfRef">Hedged Signatures</a>
+        </h3>
+<p id="section-1.3-1">One countermeasure to entropy failures, side-channel attacks, and fault injection attacks recommended by <span>[<a href="#Langley13" class="cite xref">Langley13</a>]</span> <span>[<a href="#RP17" class="cite xref">RP17</a>]</span> <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#SBBDS17" class="cite xref">SBBDS17</a>]</span> <span>[<a href="#PSSLR17" class="cite xref">PSSLR17</a>]</span> <span>[<a href="#SB18" class="cite xref">SB18</a>]</span> <span>[<a href="#AOTZ19" class="cite xref">AOTZ19</a>]</span> <span>[<a href="#FG19" class="cite xref">FG19</a>]</span> and implemented in <span>[<a href="#OpenSSL13a" class="cite xref">OpenSSL13a</a>]</span> <span>[<a href="#OpenSSL13b" class="cite xref">OpenSSL13b</a>]</span> <span>[<a href="#XEdDSA" class="cite xref">XEdDSA</a>]</span> <span>[<a href="#libSodium" class="cite xref">libSodium</a>]</span> <span>[<a href="#libHydrogen" class="cite xref">libHydrogen</a>]</span> is to generate the per-message secret number from a random string, a secret key, and the message. This combines the security benefits of fully randomized per-message secret numbers with the security benefits of fully deterministic secret numbers. Such a hedged construction protects against key compromise due to weak random number generation, but still effectively prevents many side-channel and fault injection attacks that exploit determinism. Hedged constructions require minor changes to the implementation, do not increase the number of elliptic curve point multiplications, and are therefore suitable for constrained IoT.<a href="#section-1.3-1" class="pilcrow">¶</a></p>
+<p id="section-1.3-2">For ECDSA, Section 3.6 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> describes a variant of deterministic ECDSA that adds non-repeating additional data k' to the per-message secret number generation. <span>[<a href="#Kampanakis16" class="cite xref">Kampanakis16</a>]</span> describes an alternative approach for ECDSA, compliant with FIPS 186, where message specific pseudo-random information is used as an additional input to the random number generation to create the per-message secret number. <span>[<a href="#Bernstein14" class="cite xref">Bernstein14</a>]</span> states that generation of the per-message secret number from a subset of a random string, a secret key, the message, and a message counter is common in DSA/ECDSA implementations. For EdDSA, adding randomness to the per-message secret number is not compliant with <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>.<a href="#section-1.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="conventions-used-in-this-document">
@@ -1235,9 +1343,9 @@ svg :is([fill="white"], [fill^="#fff"]) {
       <h2 id="name-hedged-eddsa">
 <a href="#section-3" class="section-number selfRef">3. </a><a href="#name-hedged-eddsa" class="section-name selfRef">Hedged EdDSA</a>
       </h2>
-<p id="section-3-1">This document updates RFC 8032 (EdDSA) to recommend hedged variants of EdDSA for deployments where side-channel attacks and fault injection attacks are a concern, the variants are called hedged EdDSA. The updates are invisible to the validator of the signature and compatible with existing EdDSA validators.<a href="#section-3-1" class="pilcrow">¶</a></p>
-<p id="section-3-2">Update to RFC 8032:<a href="#section-3-2" class="pilcrow">¶</a></p>
-<p id="section-3-3">For Ed25519ph, Ed25519ctx, and Ed25519: In deployments where side-channel and fault injection attacks are a concern, the following step is RECOMMENDED instead of step (2) in Section 5.1.6 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>:<a href="#section-3-3" class="pilcrow">¶</a></p>
+<p id="section-3-1">This document updates RFC 8032 (EdDSA) with hedged variants of EdDSA. These variants are called Hedged EdDSA. The signatures are compatible with existing EdDSA verifiers.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-2">Update to RFC 8032: In deployments where side-channel and fault injection attacks are a concern, the following steps are RECOMMENDED.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<p id="section-3-3">For Ed25519ph, Ed25519ctx, and Ed25519, the following step replaces step (2) in Section 5.1.6 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>:<a href="#section-3-3" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-3-4">
 <pre>
 2.  Compute the digest SHA-512(prefix || Z), where Z is 32 octets of
@@ -1247,15 +1355,15 @@ svg :is([fill="white"], [fill^="#fff"]) {
     little-endian integer r.
 </pre><a href="#section-3-4" class="pilcrow">¶</a>
 </div>
-<p id="section-3-5">For Ed448ph and Ed448: In deployments where side-channel and fault injection attacks are a concern, the following step is RECOMMENDED instead of step (2) in Section 5.2.6 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>:<a href="#section-3-5" class="pilcrow">¶</a></p>
+<p id="section-3-5">For Ed448ph and Ed448, the following step replaces step (2) in Section 5.2.6 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>:<a href="#section-3-5" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-3-6">
 <pre>
 2.  Compute the digest SHAKE256(prefix || Z, 114), where Z is 57
     octets of random data. Let prefix’ denote the leftmost half of
-    the digest. Compute SHAKE256(dom4(F, C) || prefix’ || PH(M), 114),
-    where M is the message to be signed,  F is 1 for Ed448ph, 0 for
-    Ed448, and C is the context to use. Interpret the 114-octet digest
-    as a little-endian integer r.
+    the digest. Compute SHAKE256(dom4(F, C) || prefix’ || PH(M),
+    114), where M is the message to be signed, F is 1 for Ed448ph, 0
+    for Ed448, and C is the context to use. Interpret the 114-octet
+    digest as a little-endian integer r.
 </pre><a href="#section-3-6" class="pilcrow">¶</a>
 </div>
 </section>
@@ -1265,7 +1373,7 @@ svg :is([fill="white"], [fill^="#fff"]) {
       <h2 id="name-hedged-ecdsa">
 <a href="#section-4" class="section-number selfRef">4. </a><a href="#name-hedged-ecdsa" class="section-name selfRef">Hedged ECDSA</a>
       </h2>
-<p id="section-4-1">This document updates RFC 6979 (deterministic ECDSA) to recommend a hedged variant of ECDSA for deployments where side-channel attacks and fault injection attacks are a concern, the variant is called hedged ECDSA. The updates are invisible to the validator of the signature and compatible with existing ECDSA validators.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-1">This document updates RFC 6979 (deterministic ECDSA) with a hedged variant of ECDSA. This variant is called Hedged ECDSA. The signatures are compatible with existing ECDSA verifiers.<a href="#section-4-1" class="pilcrow">¶</a></p>
 <p id="section-4-2">Update to RFC 6979: In ECDSA deployments where side-channel and fault injection attacks are a concern, the following steps are RECOMMENDED instead of steps (d) and (f) in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>:<a href="#section-4-2" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-4-3">
 <pre>
@@ -1286,8 +1394,9 @@ d.  Set:
     (int2octets(x) || 000...) are the smallest possible multiples
     of the block size of the hash function. The HMAC result is the
     new value of K.  Note that the private key x is in the [1, q-1]
-    range, hence a proper input for int2octets, yielding rlen bits of
-    output, i.e., an integral number of octets (rlen is a multiple of 8).
+    range, hence a proper input for int2octets, yielding rlen bits
+    of output, i.e., an integral number of octets (rlen is a
+    multiple of 8).
 </pre><a href="#section-4-3" class="pilcrow">¶</a>
 </div>
 <div class="alignLeft art-text artwork" id="section-4-4">
@@ -1298,73 +1407,155 @@ f.  Set:
        || bits2octets(h1))
 
     Note that the "internal octet" is 0x01 this time. The string
-    (Z || 000... || int2octets(x) || 000.. || bits2octets(h1)),
+    (Z || 000... || int2octets(x) || 000... || bits2octets(h1)),
     called provided_data in HMAC_DRBG, is the same as in step (d).
 </pre><a href="#section-4-4" class="pilcrow">¶</a>
 </div>
-<p id="section-4-5">The construction in <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> can be seen as using HMAC_DRBG <span>[<a href="#SP800-90Ar1" class="cite xref">SP800-90Ar1</a>]</span> with rejection sampling to generate the ECDSA per-message secret number (see Section 3.3 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>). With the updates in this document, Z can be seen as the combination of entropy_input and nonce (see the text on "extra strong" entropy input in Section 8.6.7 of <span>[<a href="#SP800-90Ar1" class="cite xref">SP800-90Ar1</a>]</span>). The concatenation  000... || int2octets(x) || 000... || bits2octets(h1) can be seen as the personalization_string. See Section 3.3 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> for the other parameters.<a href="#section-4-5" class="pilcrow">¶</a></p>
-<p id="section-4-6">When ECDSA is used with SHAKE <span>[<a href="#SHA3" class="cite xref">SHA3</a>]</span> the HMAC construction in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> MAY be used but it is RECOMMENDED to use the more efficient KMAC construction <span>[<a href="#KMAC" class="cite xref">KMAC</a>]</span> with output length hlen = 8 · ceil(qlen / 8), where qlen is the binary length of the order of the base point of the elliptic curve <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> and ceil(x) is the ceiling function mapping x to the least integer greater than or equal to x. When ECDSA is used with SHAKE128, it is RECOMMENDED to replace HMAC(K, M) in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> with KMAC128(K, M, hlen, ""). When ECDSA is used with SHAKE256, it is RECOMMENDED to replace HMAC(K, M) in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> with KMAC256(K, M, hlen, ""). <span>[<a href="#RFC8692" class="cite xref">RFC8692</a>]</span> and <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> define the use of SHAKE128 with an output length of 256 bits and SHAKE256 with an output length or 512 bits.<a href="#section-4-6" class="pilcrow">¶</a></p>
-<p id="section-4-7">In new deployments, where side-channel and fault injection attacks are a concern, Hedged EdDSA as specified in <a href="#HedgedEdDSA" class="auto internal xref">Section 3</a> is RECOMMENDED.<a href="#section-4-7" class="pilcrow">¶</a></p>
+<p id="section-4-5">The construction in <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> can be seen as using HMAC_DRBG <span>[<a href="#SP800-90Ar1" class="cite xref">SP800-90Ar1</a>]</span> with rejection sampling to generate the ECDSA per-message secret number (see Section 3.3 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>). With the updates in this document, Z can be seen as the combination of entropy_input and nonce (see the text on "extra strong" entropy input in Section 8.6.7 of <span>[<a href="#SP800-90Ar1" class="cite xref">SP800-90Ar1</a>]</span>). The concatenation 000... || int2octets(x) || 000... || bits2octets(h1) can be seen as the personalization_string. See Section 3.3 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> for the other parameters. This describes how the inputs correspond to those of HMAC_DRBG and does not imply that Z meets the entropy requirements in <span>[<a href="#SP800-90Ar1" class="cite xref">SP800-90Ar1</a>]</span>.<a href="#section-4-5" class="pilcrow">¶</a></p>
+<div id="kmac">
+<section id="section-4.1">
+        <h3 id="name-ecdsa-with-shake-and-kmac">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-ecdsa-with-shake-and-kmac" class="section-name selfRef">ECDSA with SHAKE and KMAC</a>
+        </h3>
+<p id="section-4.1-1">When ECDSA is used with SHAKE <span>[<a href="#SHA3" class="cite xref">SHA3</a>]</span>, it is RECOMMENDED to use the KMAC construction <span>[<a href="#KMAC" class="cite xref">KMAC</a>]</span> with output length maclen = 8 · ⌈qlen / 8⌉, in bits, where qlen is the length in bits of the order of the base point of the elliptic curve <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> and ⌈x⌉ is the smallest integer greater than or equal to x.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">When ECDSA is used with SHAKE128, it is RECOMMENDED to replace HMAC(K, M) in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> with KMAC128(K, M, maclen, ""). When ECDSA is used with SHAKE256, it is RECOMMENDED to replace HMAC(K, M) in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> with KMAC256(K, M, maclen, ""). K and V are then maclen / 8 octets long, and the block size used for the zero padding in steps (d) and (f) is the rate of KMAC, i.e., 168 octets for KMAC128 and 136 octets for KMAC256.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3"><span>[<a href="#RFC8692" class="cite xref">RFC8692</a>]</span> and <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span> define the use of SHAKE128 with an output length of 256 bits and SHAKE256 with an output length of 512 bits.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="otherhash">
+<section id="section-4.2">
+        <h3 id="name-hmac-with-another-hash-func">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-hmac-with-another-hash-func" class="section-name selfRef">HMAC with Another Hash Function</a>
+        </h3>
+<p id="section-4.2-1">Some signing interfaces take the hash value h1 as input and do not know which hash function was used to compute it. As described in Section 3.6 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>, HMAC MAY then be used with another hash function than the one used to process the message. This also applies when the message is processed with SHAKE and KMAC is not used, in which case HMAC is used with a hash function such as SHA-512. The hash function used in HMAC determines the lengths of K and V and the block size used for the zero padding. The security is limited by the weaker of the two hash functions.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="interface">
+<section id="section-5">
+      <h2 id="name-derandomized-signing-interf">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-derandomized-signing-interf" class="section-name selfRef">Derandomized Signing Interface</a>
+      </h2>
+<p id="section-5-1">Known-answer testing requires deterministic functions. As in ML-DSA <span>[<a href="#FIPS-204" class="cite xref">FIPS-204</a>]</span>, the specification is therefore divided into two functions: Sign, which is used by applications and generates Z, and the derandomized function Sign_internal, which takes Z as an explicit input:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-5-2">
+<pre>
+Sign(sk, M):
+1.  Generate Z as zlen octets of random data. Return an error if the
+    random number generation fails.
+2.  Return Sign_internal(sk, M, Z).
+</pre><a href="#section-5-2" class="pilcrow">¶</a>
+</div>
+<div class="alignLeft art-text artwork" id="section-5-3">
+<pre>
+Sign_internal(sk, M, Z):
+1.  Return the signature of M under the private key sk, calculated
+    as specified for Hedged EdDSA or Hedged ECDSA with the given
+    value of Z.
+</pre><a href="#section-5-3" class="pilcrow">¶</a>
+</div>
+<p id="section-5-4">Hedged EdDSA is specified in <a href="#HedgedEdDSA" class="auto internal xref">Section 3</a> and Hedged ECDSA in <a href="#HedgedECDSA" class="auto internal xref">Section 4</a>.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<p id="section-5-5">Any other inputs, such as the context C, are inputs to both functions. The length of Z is:<a href="#section-5-5" class="pilcrow">¶</a></p>
+<span id="name-length-of-z"></span><div id="zlen">
+<table class="center" id="table-1">
+        <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-length-of-z" class="selfRef">Length of Z</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Algorithm</th>
+            <th class="text-left" rowspan="1" colspan="1">zlen (octets)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Ed25519, Ed25519ctx, Ed25519ph</td>
+            <td class="text-left" rowspan="1" colspan="1">32</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Ed448, Ed448ph</td>
+            <td class="text-left" rowspan="1" colspan="1">57</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">ECDSA</td>
+            <td class="text-left" rowspan="1" colspan="1">⌈qlen / 8⌉</td>
+          </tr>
+        </tbody>
+      </table>
+</div>
+<p id="section-5-7">For EdDSA, Z has the same length as prefix, and for ECDSA, Z has the same length as int2octets(x). Z MUST be generated by a cryptographically secure method and MUST be kept secret.<a href="#section-5-7" class="pilcrow">¶</a></p>
+<p id="section-5-8">Sign_internal can be tested with the test vectors in <a href="#test" class="auto internal xref">Appendix A</a>. Other than for testing, Sign_internal SHOULD NOT be exposed to applications.<a href="#section-5-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="algorithm-names-and-identifiers">
+<section id="section-6">
+      <h2 id="name-algorithm-names-and-identif">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-algorithm-names-and-identif" class="section-name selfRef">Algorithm Names and Identifiers</a>
+      </h2>
+<p id="section-6-1">The hedged variants only change how the signer generates the per-message secret number. Key pairs, signature formats, and verification are unchanged. Hedged ECDSA and Hedged EdDSA therefore use the same algorithm identifiers as ECDSA and EdDSA, no new identifiers are defined, and protocols that refer to <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span> or <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> do not need to be changed. When there is a need to describe the behavior of a signer, terms such as "Hedged ECDSA", "Hedged EdDSA", and "Hedged Ed448" can be used.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">Some protocols rely on the signer always producing the same signature for the same message, for example to prevent tracking in Certificate Transparency <span>[<a href="#RFC9162" class="cite xref">RFC9162</a>]</span> or to derive keys from signatures. Hedged signing cannot be used in this way, and this document does not change the requirements of those protocols. Note that a verifier cannot enforce this property for deterministic ECDSA or EdDSA either, as anyone in possession of the private key can create many valid signatures of the same message. Protocols that need a unique and verifiable output can use a verifiable random function <span>[<a href="#RFC9381" class="cite xref">RFC9381</a>]</span>.<a href="#section-6-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="security-considerations">
-<section id="section-5">
+<section id="section-7">
       <h2 id="name-security-considerations">
-<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
-<p id="section-5-1">The constructions in this document follow the high-level approach in <span>[<a href="#XEdDSA" class="cite xref">XEdDSA</a>]</span> to calculate the per-message secret number from the hash of the private key and the message, but add additional randomness into the calculation for greater resilience. This does not re-introduce the strong security requirement of randomness needed by randomized ECDSA <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>. The randomness of Z need not be perfect but SHALL be generated by a cryptographically secure method and SHALL be secret. Even if the same random number Z is used to sign two different messages, the security will be the same as deterministic ECDSA and EdDSA and an attacker will not be able to compromise the private key with algebraic means as in fully randomized ECDSA <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>. With the construction specified in this document, two signatures over two equal messages are different which prevents information leakage in use cases where signatures but not messages are public.<a href="#section-5-1" class="pilcrow">¶</a></p>
-<p id="section-5-2">The construction in this document aims to mitigate fault injection attacks that leverage determinism in deterministic ECDSA and EdDSA signatures (see e.g., <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span>), by randomizing nonce generation. Fault injection attacks that achieve instruction skipping as in e.g., Section 3.4 of <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> are not necessarily stopped. It seems to be possible to, at the same time, also mitigate attacks that use first order differential power analysis (DPA) against the hash computation of deterministic nonces in EdDSA and ECDSA (see e.g., <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span><span>[<a href="#SBBDS17" class="cite xref">SBBDS17</a>]</span>). The Hedged EdDSA construction mitigates the referenced first order DPA attacks by mixing prefix with Z before mixing it with any public variable data (message or context). Similarly, the Hedged ECDSA construction mixes x with a state randomized by Z before mixing it with public variable data (h1). The random bytes Z are re-used in step (d) and (f) of Hedged ECDSA to align with HMAC_DRBG. This may make certain DPA attacks easier than if randomness had been sampled fresh for each respective step. Note however that V is updated between the steps and that the secret key x is processed in a new input block of the hash function after processing V and Z in each respective step.<a href="#section-5-2" class="pilcrow">¶</a></p>
-<p id="section-5-3">A key pair MAY be reused between implementations of the hedged constructions in this document and the non-hedged original constructions in <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> and Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>. The Hedged EdDSA construction in this document randomizes prefix in an intermediate step and preserves the domain separation between the different variants of EdDSA (see Section 8.6 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>). The Hedged ECDSA construction has a different HMAC input length in step (d) (and (f)) of Section 4 than the original construction in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>. It is therefore impossible for an attacker to manipulate the parameters to the nonce generation process (between the different constructions) such that the HMAC input in step (d) and (f) becomes identical for two distinct messages.<a href="#section-5-3" class="pilcrow">¶</a></p>
-<p id="section-5-4">Implementations need to follow best practices on how to protect against all side-channel attacks, not just attacks that exploit determinism, see for example <span>[<a href="#BSI" class="cite xref">BSI</a>]</span>.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<div id="randomness-and-reuse-of-z">
+<section id="section-7.1">
+        <h3 id="name-randomness-and-reuse-of-z">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-randomness-and-reuse-of-z" class="section-name selfRef">Randomness and Reuse of Z</a>
+        </h3>
+<p id="section-7.1-1">The constructions in this document follow the high-level approach in <span>[<a href="#XEdDSA" class="cite xref">XEdDSA</a>]</span> of calculating the per-message secret number from secret key material, the message, and fresh randomness, but derive it in a different way. This does not re-introduce the strong security requirement of randomness needed by randomized ECDSA <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>. The randomness of Z need not be perfect, but Z is required to be generated by a cryptographically secure method and to be kept secret, see <a href="#interface" class="auto internal xref">Section 5</a>. Even if the same random number Z is used to sign two different messages, the per-message secret numbers still depend on the private key and the message, as in deterministic ECDSA and EdDSA. Reusing Z therefore does not allow an attacker to compromise the private key with algebraic means as in fully randomized ECDSA <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>. If Z is constant, signing is deterministic again and the protection against attacks that exploit determinism is lost.<a href="#section-7.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="test">
-<section id="section-6">
-      <h2 id="name-test-vectors">
-<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-test-vectors" class="section-name selfRef">Test Vectors</a>
+<div id="security-properties">
+<section id="section-7.2">
+        <h3 id="name-security-properties">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-security-properties" class="section-name selfRef">Security Properties</a>
+        </h3>
+<p id="section-7.2-1">EdDSA as specified in <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> provides strong unforgeability under chosen message attacks (SUF-CMA) <span>[<a href="#BCJZ21" class="cite xref">BCJZ21</a>]</span>. This depends on the verification checks in <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>, which are not changed by this document, see Section 8.4 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>. Note that many implementations of Ed25519 are not compliant with <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> and do not provide SUF-CMA <span>[<a href="#CGN20" class="cite xref">CGN20</a>]</span>.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">ECDSA is intended to provide existential unforgeability under chosen message attacks (EUF-CMA) but not SUF-CMA, as (r, -s mod q) is also a valid signature when (r, s) is. Countermeasures against this malleability, such as only accepting signatures where s is at most q/2 <span>[<a href="#BIP146" class="cite xref">BIP146</a>]</span>, can continue to be used, but are not compliant with <span>[<a href="#FIPS-186-5" class="cite xref">FIPS-186-5</a>]</span>.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-3">Some beyond unforgeability features (BUFF) <span>[<a href="#CDFFJ21" class="cite xref">CDFFJ21</a>]</span>, such as message-bound signatures (MBS) and malicious-strong universal exclusive ownership (M-S-UEO), only depend on verification, which is not changed by this document. EdDSA provides MBS, and M-S-UEO when small order elements are rejected <span>[<a href="#BCJZ21" class="cite xref">BCJZ21</a>]</span>. This is not required by <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> and is only done by some libraries <span>[<a href="#CGN20" class="cite xref">CGN20</a>]</span>. ECDSA provides neither MBS nor M-S-UEO.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="side-channel-and-fault-injection-attacks">
+<section id="section-7.3">
+        <h3 id="name-side-channel-and-fault-inje">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-side-channel-and-fault-inje" class="section-name selfRef">Side-Channel and Fault Injection Attacks</a>
+        </h3>
+<p id="section-7.3-1">The constructions in this document aim to mitigate fault injection attacks that leverage determinism in deterministic ECDSA and EdDSA signatures (see e.g., <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span>), by randomizing nonce generation. Fault injection attacks that achieve instruction skipping as in e.g., Section 3.4 of <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> are not necessarily stopped. The constructions also aim to mitigate attacks that use first order differential power analysis (DPA) against the hash computation of deterministic nonces in EdDSA and ECDSA (see e.g., <span>[<a href="#ABFJLM17" class="cite xref">ABFJLM17</a>]</span> <span>[<a href="#SBBDS17" class="cite xref">SBBDS17</a>]</span>). The Hedged EdDSA construction mitigates the referenced first order DPA attacks by mixing prefix with Z before mixing it with any public variable data (message or context). Similarly, the Hedged ECDSA construction mixes x with a state randomized by Z before mixing it with public variable data (h1). The random bytes Z are re-used in steps (d) and (f) of Hedged ECDSA to align with HMAC_DRBG. This may make certain DPA attacks easier than if randomness had been sampled fresh for each respective step. Note however that V is updated between the steps and that the secret key x is processed in a new input block of the hash function after processing V and Z in each respective step.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-2">Implementations need to follow best practices on how to protect against all side-channel attacks, not just attacks that exploit determinism, see for example <span>[<a href="#BSI" class="cite xref">BSI</a>]</span>.<a href="#section-7.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="key-reuse">
+<section id="section-7.4">
+        <h3 id="name-key-reuse">
+<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-key-reuse" class="section-name selfRef">Key Reuse</a>
+        </h3>
+<p id="section-7.4-1">A key pair MAY be reused between implementations of the hedged constructions in this document and the non-hedged original constructions in <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> and Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>. The Hedged EdDSA construction in this document randomizes prefix in an intermediate step and preserves the domain separation between the different variants of EdDSA (see Section 8.6 of <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span>). The Hedged ECDSA construction has a different HMAC input length in steps (d) and (f) of <a href="#HedgedECDSA" class="auto internal xref">Section 4</a> than the original construction in Section 3.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>. It is therefore impossible for an attacker to manipulate the parameters to the nonce generation process (between the different constructions) such that the HMAC input in steps (d) and (f) becomes identical for two distinct messages.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-8">
+      <h2 id="name-iana-considerations">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
       </h2>
-<p id="section-6-1">TODO<a href="#section-6-1" class="pilcrow">¶</a></p>
-<div id="hedged-ed25519">
-<section id="section-6.1">
-        <h3 id="name-hedged-ed25519">
-<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-hedged-ed25519" class="section-name selfRef">Hedged Ed25519</a>
-        </h3>
-<div class="alignLeft art-text artwork" id="section-6.1-1">
-<pre>
-    MESSAGE = { }
- SECRET KEY = { }
-RANDOM DATA = { }
-  SIGNATURE = { }
-</pre><a href="#section-6.1-1" class="pilcrow">¶</a>
-</div>
-</section>
-</div>
-<div id="hedged-ecdsa-with-p-256-and-sha-256">
-<section id="section-6.2">
-        <h3 id="name-hedged-ecdsa-with-p-256-and">
-<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-hedged-ecdsa-with-p-256-and" class="section-name selfRef">Hedged ECDSA with P-256 and SHA-256</a>
-        </h3>
-<div class="alignLeft art-text artwork" id="section-6.2-1">
-<pre>
-    MESSAGE = { }
- SECRET KEY = { }
-RANDOM DATA = { }
-  SIGNATURE = { }
-</pre><a href="#section-6.2-1" class="pilcrow">¶</a>
-</div>
-</section>
-</div>
+<p id="section-8-1">This document has no IANA actions.<a href="#section-8-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-combined-references">
-<section id="section-7">
+<section id="section-9">
       <h2 id="name-references">
-<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-references" class="section-name selfRef">References</a>
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-references" class="section-name selfRef">References</a>
       </h2>
 <div id="sec-normative-references">
-<section id="section-7.1">
+<section id="section-9.1">
         <h3 id="name-normative-references">
-<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
 <dt id="FIPS-186-5">[FIPS-186-5]</dt>
@@ -1373,7 +1564,7 @@ RANDOM DATA = { }
 <dd class="break"></dd>
 <dt id="KMAC">[KMAC]</dt>
         <dd>
-<span class="refAuthor">National Institute of Standards and Technology (NIST)</span>, <span class="refTitle">"SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash"</span>, <span class="seriesInfo">NIST SP 800-185 </span>, <time datetime="2016-12" class="refDate">December 2016</time>, <span>&lt;<a href="http://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf">http://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf</a>&gt;</span>. </dd>
+<span class="refAuthor">National Institute of Standards and Technology (NIST)</span>, <span class="refTitle">"SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and ParallelHash"</span>, <span class="seriesInfo">NIST SP 800-185 </span>, <time datetime="2016-12" class="refDate">December 2016</time>, <span>&lt;<a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf">https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-185.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC2119">[RFC2119]</dt>
         <dd>
@@ -1407,9 +1598,9 @@ RANDOM DATA = { }
 </section>
 </div>
 <div id="sec-informative-references">
-<section id="section-7.2">
+<section id="section-9.2">
         <h3 id="name-informative-references">
-<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
 <dt id="ABFJLM17">[ABFJLM17]</dt>
@@ -1418,7 +1609,11 @@ RANDOM DATA = { }
 <dd class="break"></dd>
 <dt id="AOTZ19">[AOTZ19]</dt>
         <dd>
-<span class="refAuthor">Aranha, D.</span>, <span class="refAuthor">Orlandi, C.</span>, <span class="refAuthor">Takahashi, A.</span>, and <span class="refAuthor">G. Zaverucha</span>, <span class="refTitle">"Security of Hedged Fiat-Shamir Signatures under Fault Attacks"</span>, <time datetime="2019-09" class="refDate">September 2019</time>, <span>&lt;<a href="https://eprint.iacr.org/2019/956">https://eprint.iacr.org/2019/956</a>&gt;</span>. </dd>
+<span class="refAuthor">Aranha, D.</span>, <span class="refAuthor">Orlandi, C.</span>, <span class="refAuthor">Takahashi, A.</span>, and <span class="refAuthor">G. Zaverucha</span>, <span class="refTitle">"Security of Hedged Fiat–Shamir Signatures under Fault Attacks"</span>, <time datetime="2019-09" class="refDate">September 2019</time>, <span>&lt;<a href="https://eprint.iacr.org/2019/956">https://eprint.iacr.org/2019/956</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="BCJZ21">[BCJZ21]</dt>
+        <dd>
+<span class="refAuthor">Brendel, J.</span>, <span class="refAuthor">Cremers, C.</span>, <span class="refAuthor">Jackson, D.</span>, and <span class="refAuthor">M. Zhao</span>, <span class="refTitle">"The Provable Security of Ed25519: Theory and Practice"</span>, <span class="seriesInfo">IEEE Symposium on Security and Privacy (S&amp;P)</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://eprint.iacr.org/2020/823">https://eprint.iacr.org/2020/823</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="BCPST14">[BCPST14]</dt>
         <dd>
@@ -1432,6 +1627,10 @@ RANDOM DATA = { }
         <dd>
 <span class="refAuthor">Bernstein, D.</span>, <span class="refTitle">"Why EdDSA held up better than ECDSA against Minerva"</span>, <time datetime="2019-10" class="refDate">October 2019</time>, <span>&lt;<a href="https://blog.cr.yp.to/20191024-eddsa.html">https://blog.cr.yp.to/20191024-eddsa.html</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="BIP146">[BIP146]</dt>
+        <dd>
+<span class="refAuthor">Lau, J.</span> and <span class="refAuthor">P. Wuille</span>, <span class="refTitle">"Dealing with signature encoding malleability"</span>, <span class="seriesInfo">Bitcoin Improvement Proposal 146</span>, <time datetime="2016-08" class="refDate">August 2016</time>, <span>&lt;<a href="https://github.com/bitcoin/bips/blob/master/bip-0146.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0146.mediawiki</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="BP16">[BP16]</dt>
         <dd>
 <span class="refAuthor">Barenghi, A.</span> and <span class="refAuthor">G. Pelosi</span>, <span class="refTitle">"A Note on Fault Attacks Against Deterministic Signature Schemes (Short Paper)"</span>, <time datetime="2016-09" class="refDate">September 2016</time>, <span>&lt;<a href="https://link.springer.com/chapter/10.1007/978-3-319-44524-3_11">https://link.springer.com/chapter/10.1007/978-3-319-44524-3_11</a>&gt;</span>. </dd>
@@ -1444,9 +1643,21 @@ RANDOM DATA = { }
         <dd>
 <span class="refAuthor">Weiqiong Cao</span>, <span class="refAuthor">Hongsong Shi</span>, <span class="refAuthor">Hua Chen</span>, <span class="refAuthor">Jiazhe Chen</span>, <span class="refAuthor">Limin Fan</span>, and <span class="refAuthor">Wenling Wu</span>, <span class="refTitle">"Lattice-based Fault Attacks on Deterministic Signature Schemes of ECDSA and EdDSA"</span>, <time datetime="2020-06" class="refDate">June 2020</time>, <span>&lt;<a href="https://eprint.iacr.org/2020/803">https://eprint.iacr.org/2020/803</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="CDFFJ21">[CDFFJ21]</dt>
+        <dd>
+<span class="refAuthor">Cremers, C.</span>, <span class="refAuthor">Düzlü, S.</span>, <span class="refAuthor">Fiedler, R.</span>, <span class="refAuthor">Fischlin, M.</span>, and <span class="refAuthor">C. Janson</span>, <span class="refTitle">"BUFFing signature schemes beyond unforgeability and the case of post-quantum signatures"</span>, <span class="seriesInfo">IEEE Symposium on Security and Privacy (S&amp;P)</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://eprint.iacr.org/2020/1525">https://eprint.iacr.org/2020/1525</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="CGN20">[CGN20]</dt>
+        <dd>
+<span class="refAuthor">Chalkias, K.</span>, <span class="refAuthor">Garillot, F.</span>, and <span class="refAuthor">V. Nikolaenko</span>, <span class="refTitle">"Taming the many EdDSAs"</span>, <span class="seriesInfo">Security Standardisation Research (SSR) 2020</span>, <time datetime="2020-12" class="refDate">December 2020</time>, <span>&lt;<a href="https://eprint.iacr.org/2020/1244">https://eprint.iacr.org/2020/1244</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="Comments-186-5">[Comments-186-5]</dt>
         <dd>
 <span class="refTitle">"Public Comments Received on Draft FIPS 186-5: Digital Signature Standards (DSS)"</span>, <time datetime="2021-03" class="refDate">March 2021</time>, <span>&lt;<a href="https://csrc.nist.gov/CSRC/media/Publications/fips/186/5/draft/documents/fips-186-5-draft-comments-received.pdf">https://csrc.nist.gov/CSRC/media/Publications/fips/186/5/draft/documents/fips-186-5-draft-comments-received.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="corecrypto">[corecrypto]</dt>
+        <dd>
+<span class="refAuthor">Apple Inc.</span>, <span class="refTitle">"corecrypto"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/apple/corecrypto">https://github.com/apple/corecrypto</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="FG19">[FG19]</dt>
         <dd>
@@ -1454,7 +1665,11 @@ RANDOM DATA = { }
 <dd class="break"></dd>
 <dt id="FIPS-204">[FIPS-204]</dt>
         <dd>
-<span class="refAuthor">National Institute of Standards and Technology (NIST)</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">FIPS 204 </span>, <time datetime="2023-08" class="refDate">August 2023</time>, <span>&lt;<a href="https://csrc.nist.gov/pubs/fips/204/ipd">https://csrc.nist.gov/pubs/fips/204/ipd</a>&gt;</span>. </dd>
+<span class="refAuthor">National Institute of Standards and Technology (NIST)</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">NIST FIPS PUB 204 </span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.204">https://doi.org/10.6028/NIST.FIPS.204</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="Go-ECDSA">[Go-ECDSA]</dt>
+        <dd>
+<span class="refAuthor">The Go Authors</span>, <span class="refTitle">"The Go Programming Language, package crypto/internal/fips140/ecdsa"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/golang/go/tree/master/src/crypto/internal/fips140/ecdsa">https://github.com/golang/go/tree/master/src/crypto/internal/fips140/ecdsa</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="Kampanakis16">[Kampanakis16]</dt>
         <dd>
@@ -1472,9 +1687,21 @@ RANDOM DATA = { }
         <dd>
 <span class="refTitle">"The Sodium library"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/jedisct1/libsodium">https://github.com/jedisct1/libsodium</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="Mattsson-04">[Mattsson-04]</dt>
+        <dd>
+<span class="refAuthor">Preuß Mattsson, J.</span>, <span class="refAuthor">Thormarker, E.</span>, and <span class="refAuthor">S. Ruohomaa</span>, <span class="refTitle">"Deterministic ECDSA and EdDSA Signatures with Additional Randomness"</span>, <span class="seriesInfo">Internet-Draft, draft-mattsson-cfrg-det-sigs-with-noise-04 </span>, <time datetime="2022-02" class="refDate">February 2022</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-mattsson-cfrg-det-sigs-with-noise-04">https://datatracker.ietf.org/doc/html/draft-mattsson-cfrg-det-sigs-with-noise-04</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="Minerva19">[Minerva19]</dt>
         <dd>
 <span class="refAuthor">Centre for Research on Cryptography and Security (CRoCS)</span>, <span class="refTitle">"Minerva"</span>, <time datetime="2019-10" class="refDate">October 2019</time>, <span>&lt;<a href="https://minerva.crocs.fi.muni.cz/">https://minerva.crocs.fi.muni.cz/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="MySuiteA">[MySuiteA]</dt>
+        <dd>
+<span class="refAuthor">Niu, D.</span>, <span class="refTitle">"MySuiteA, branch 2023-hedged-dss"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/dannyniu/MySuiteA/tree/2023-hedged-dss">https://github.com/dannyniu/MySuiteA/tree/2023-hedged-dss</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="noble-curves">[noble-curves]</dt>
+        <dd>
+<span class="refAuthor">Miller, P.</span>, <span class="refTitle">"noble-curves"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/paulmillr/noble-curves">https://github.com/paulmillr/noble-curves</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="Notice-186-5">[Notice-186-5]</dt>
         <dd>
@@ -1490,99 +1717,51 @@ RANDOM DATA = { }
 <dd class="break"></dd>
 <dt id="Plundervolt19">[Plundervolt19]</dt>
         <dd>
-<span class="refAuthor">Murdock, K.</span>, <span class="refAuthor">Oswald, D.</span>, <span class="refAuthor">Garcia, F.</span>, <span class="refAuthor">Van Bulck, J.</span>, <span class="refAuthor">Gruss, D.</span>, and <span class="refAuthor">F. Piessens</span>, <span class="refTitle">"How a little bit of undervolting can cause a lot of problems"</span>, <time datetime="2019-12" class="refDate">December 2019</time>, <span>&lt;<a href="https://plundervolt.com/">https://plundervolt.com/</a>&gt;</span>. </dd>
+<span class="refAuthor">Murdock, K.</span>, <span class="refAuthor">Oswald, D.</span>, <span class="refAuthor">Garcia, F.</span>, <span class="refAuthor">Van Bulck, J.</span>, <span class="refAuthor">Gruss, D.</span>, and <span class="refAuthor">F. Piessens</span>, <span class="refTitle">"Plundervolt: Software-based Fault Injection Attacks against Intel SGX"</span>, <span class="seriesInfo">IEEE Symposium on Security and Privacy 2020 </span>, <time datetime="2020-05" class="refDate">May 2020</time>, <span>&lt;<a href="https://plundervolt.com/">https://plundervolt.com/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="PSSLR17">[PSSLR17]</dt>
         <dd>
 <span class="refAuthor">Poddebniak, D.</span>, <span class="refAuthor">Somorovsky, J.</span>, <span class="refAuthor">Schinzel, S.</span>, <span class="refAuthor">Lochter, M.</span>, and <span class="refAuthor">P. Rösler</span>, <span class="refTitle">"Attacking Deterministic Signature Schemes using Fault Attacks"</span>, <time datetime="2017-10" class="refDate">October 2017</time>, <span>&lt;<a href="https://eprint.iacr.org/2017/1014">https://eprint.iacr.org/2017/1014</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC8037">[RFC8037]</dt>
+<dt id="RFC7942">[RFC7942]</dt>
         <dd>
-<span class="refAuthor">Liusvaara, I.</span>, <span class="refTitle">"CFRG Elliptic Curve Diffie-Hellman (ECDH) and Signatures in JSON Object Signing and Encryption (JOSE)"</span>, <span class="seriesInfo">RFC 8037</span>, <span class="seriesInfo">DOI 10.17487/RFC8037</span>, <time datetime="2017-01" class="refDate">January 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8037">https://www.rfc-editor.org/rfc/rfc8037</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8080">[RFC8080]</dt>
-        <dd>
-<span class="refAuthor">Sury, O.</span> and <span class="refAuthor">R. Edmonds</span>, <span class="refTitle">"Edwards-Curve Digital Security Algorithm (EdDSA) for DNSSEC"</span>, <span class="seriesInfo">RFC 8080</span>, <span class="seriesInfo">DOI 10.17487/RFC8080</span>, <time datetime="2017-02" class="refDate">February 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8080">https://www.rfc-editor.org/rfc/rfc8080</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8225">[RFC8225]</dt>
-        <dd>
-<span class="refAuthor">Wendt, C.</span> and <span class="refAuthor">J. Peterson</span>, <span class="refTitle">"PASSporT: Personal Assertion Token"</span>, <span class="seriesInfo">RFC 8225</span>, <span class="seriesInfo">DOI 10.17487/RFC8225</span>, <time datetime="2018-02" class="refDate">February 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8225">https://www.rfc-editor.org/rfc/rfc8225</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8387">[RFC8387]</dt>
-        <dd>
-<span class="refAuthor">Sethi, M.</span>, <span class="refAuthor">Arkko, J.</span>, <span class="refAuthor">Keranen, A.</span>, and <span class="refAuthor">H. Back</span>, <span class="refTitle">"Practical Considerations and Implementation Experiences in Securing Smart Object Networks"</span>, <span class="seriesInfo">RFC 8387</span>, <span class="seriesInfo">DOI 10.17487/RFC8387</span>, <time datetime="2018-05" class="refDate">May 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8387">https://www.rfc-editor.org/rfc/rfc8387</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8391">[RFC8391]</dt>
-        <dd>
-<span class="refAuthor">Huelsing, A.</span>, <span class="refAuthor">Butin, D.</span>, <span class="refAuthor">Gazdag, S.</span>, <span class="refAuthor">Rijneveld, J.</span>, and <span class="refAuthor">A. Mohaisen</span>, <span class="refTitle">"XMSS: eXtended Merkle Signature Scheme"</span>, <span class="seriesInfo">RFC 8391</span>, <span class="seriesInfo">DOI 10.17487/RFC8391</span>, <time datetime="2018-05" class="refDate">May 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8391">https://www.rfc-editor.org/rfc/rfc8391</a>&gt;</span>. </dd>
+<span class="refAuthor">Sheffer, Y.</span> and <span class="refAuthor">A. Farrel</span>, <span class="refTitle">"Improving Awareness of Running Code: The Implementation Status Section"</span>, <span class="seriesInfo">BCP 205</span>, <span class="seriesInfo">RFC 7942</span>, <span class="seriesInfo">DOI 10.17487/RFC7942</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7942">https://www.rfc-editor.org/rfc/rfc7942</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8410">[RFC8410]</dt>
         <dd>
 <span class="refAuthor">Josefsson, S.</span> and <span class="refAuthor">J. Schaad</span>, <span class="refTitle">"Algorithm Identifiers for Ed25519, Ed448, X25519, and X448 for Use in the Internet X.509 Public Key Infrastructure"</span>, <span class="seriesInfo">RFC 8410</span>, <span class="seriesInfo">DOI 10.17487/RFC8410</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8410">https://www.rfc-editor.org/rfc/rfc8410</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC8411">[RFC8411]</dt>
-        <dd>
-<span class="refAuthor">Schaad, J.</span> and <span class="refAuthor">R. Andrews</span>, <span class="refTitle">"IANA Registration for the Cryptographic Algorithm Object Identifier Range"</span>, <span class="seriesInfo">RFC 8411</span>, <span class="seriesInfo">DOI 10.17487/RFC8411</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8411">https://www.rfc-editor.org/rfc/rfc8411</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8419">[RFC8419]</dt>
-        <dd>
-<span class="refAuthor">Housley, R.</span>, <span class="refTitle">"Use of Edwards-Curve Digital Signature Algorithm (EdDSA) Signatures in the Cryptographic Message Syntax (CMS)"</span>, <span class="seriesInfo">RFC 8419</span>, <span class="seriesInfo">DOI 10.17487/RFC8419</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8419">https://www.rfc-editor.org/rfc/rfc8419</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8420">[RFC8420]</dt>
-        <dd>
-<span class="refAuthor">Nir, Y.</span>, <span class="refTitle">"Using the Edwards-Curve Digital Signature Algorithm (EdDSA) in the Internet Key Exchange Protocol Version 2 (IKEv2)"</span>, <span class="seriesInfo">RFC 8420</span>, <span class="seriesInfo">DOI 10.17487/RFC8420</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8420">https://www.rfc-editor.org/rfc/rfc8420</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8422">[RFC8422]</dt>
-        <dd>
-<span class="refAuthor">Nir, Y.</span>, <span class="refAuthor">Josefsson, S.</span>, and <span class="refAuthor">M. Pegourie-Gonnard</span>, <span class="refTitle">"Elliptic Curve Cryptography (ECC) Cipher Suites for Transport Layer Security (TLS) Versions 1.2 and Earlier"</span>, <span class="seriesInfo">RFC 8422</span>, <span class="seriesInfo">DOI 10.17487/RFC8422</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8422">https://www.rfc-editor.org/rfc/rfc8422</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8446">[RFC8446]</dt>
-        <dd>
-<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 8446</span>, <span class="seriesInfo">DOI 10.17487/RFC8446</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8446">https://www.rfc-editor.org/rfc/rfc8446</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8463">[RFC8463]</dt>
-        <dd>
-<span class="refAuthor">Levine, J.</span>, <span class="refTitle">"A New Cryptographic Signature Method for DomainKeys Identified Mail (DKIM)"</span>, <span class="seriesInfo">RFC 8463</span>, <span class="seriesInfo">DOI 10.17487/RFC8463</span>, <time datetime="2018-09" class="refDate">September 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8463">https://www.rfc-editor.org/rfc/rfc8463</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8550">[RFC8550]</dt>
-        <dd>
-<span class="refAuthor">Schaad, J.</span>, <span class="refAuthor">Ramsdell, B.</span>, and <span class="refAuthor">S. Turner</span>, <span class="refTitle">"Secure/Multipurpose Internet Mail Extensions (S/MIME) Version 4.0 Certificate Handling"</span>, <span class="seriesInfo">RFC 8550</span>, <span class="seriesInfo">DOI 10.17487/RFC8550</span>, <time datetime="2019-04" class="refDate">April 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8550">https://www.rfc-editor.org/rfc/rfc8550</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8554">[RFC8554]</dt>
-        <dd>
-<span class="refAuthor">McGrew, D.</span>, <span class="refAuthor">Curcio, M.</span>, and <span class="refAuthor">S. Fluhrer</span>, <span class="refTitle">"Leighton-Micali Hash-Based Signatures"</span>, <span class="seriesInfo">RFC 8554</span>, <span class="seriesInfo">DOI 10.17487/RFC8554</span>, <time datetime="2019-04" class="refDate">April 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8554">https://www.rfc-editor.org/rfc/rfc8554</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8591">[RFC8591]</dt>
-        <dd>
-<span class="refAuthor">Campbell, B.</span> and <span class="refAuthor">R. Housley</span>, <span class="refTitle">"SIP-Based Messaging with S/MIME"</span>, <span class="seriesInfo">RFC 8591</span>, <span class="seriesInfo">DOI 10.17487/RFC8591</span>, <time datetime="2019-04" class="refDate">April 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8591">https://www.rfc-editor.org/rfc/rfc8591</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8608">[RFC8608]</dt>
-        <dd>
-<span class="refAuthor">Turner, S.</span> and <span class="refAuthor">O. Borchert</span>, <span class="refTitle">"BGPsec Algorithms, Key Formats, and Signature Formats"</span>, <span class="seriesInfo">RFC 8608</span>, <span class="seriesInfo">DOI 10.17487/RFC8608</span>, <time datetime="2019-06" class="refDate">June 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8608">https://www.rfc-editor.org/rfc/rfc8608</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8624">[RFC8624]</dt>
-        <dd>
-<span class="refAuthor">Wouters, P.</span> and <span class="refAuthor">O. Sury</span>, <span class="refTitle">"Algorithm Implementation Requirements and Usage Guidance for DNSSEC"</span>, <span class="seriesInfo">RFC 8624</span>, <span class="seriesInfo">DOI 10.17487/RFC8624</span>, <time datetime="2019-06" class="refDate">June 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8624">https://www.rfc-editor.org/rfc/rfc8624</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC8937">[RFC8937]</dt>
-        <dd>
-<span class="refAuthor">Cremers, C.</span>, <span class="refAuthor">Garratt, L.</span>, <span class="refAuthor">Smyshlyaev, S.</span>, <span class="refAuthor">Sullivan, N.</span>, and <span class="refAuthor">C. Wood</span>, <span class="refTitle">"Randomness Improvements for Security Protocols"</span>, <span class="seriesInfo">RFC 8937</span>, <span class="seriesInfo">DOI 10.17487/RFC8937</span>, <time datetime="2020-10" class="refDate">October 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8937">https://www.rfc-editor.org/rfc/rfc8937</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC9053">[RFC9053]</dt>
         <dd>
 <span class="refAuthor">Schaad, J.</span>, <span class="refTitle">"CBOR Object Signing and Encryption (COSE): Initial Algorithms"</span>, <span class="seriesInfo">RFC 9053</span>, <span class="seriesInfo">DOI 10.17487/RFC9053</span>, <time datetime="2022-08" class="refDate">August 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9053">https://www.rfc-editor.org/rfc/rfc9053</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9162">[RFC9162]</dt>
+        <dd>
+<span class="refAuthor">Laurie, B.</span>, <span class="refAuthor">Messeri, E.</span>, and <span class="refAuthor">R. Stradling</span>, <span class="refTitle">"Certificate Transparency Version 2.0"</span>, <span class="seriesInfo">RFC 9162</span>, <span class="seriesInfo">DOI 10.17487/RFC9162</span>, <time datetime="2021-12" class="refDate">December 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9162">https://www.rfc-editor.org/rfc/rfc9162</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9381">[RFC9381]</dt>
+        <dd>
+<span class="refAuthor">Goldberg, S.</span>, <span class="refAuthor">Reyzin, L.</span>, <span class="refAuthor">Papadopoulos, D.</span>, and <span class="refAuthor">J. Včelák</span>, <span class="refTitle">"Verifiable Random Functions (VRFs)"</span>, <span class="seriesInfo">RFC 9381</span>, <span class="seriesInfo">DOI 10.17487/RFC9381</span>, <time datetime="2023-08" class="refDate">August 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9381">https://www.rfc-editor.org/rfc/rfc9381</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9591">[RFC9591]</dt>
         <dd>
 <span class="refAuthor">Connolly, D.</span>, <span class="refAuthor">Komlo, C.</span>, <span class="refAuthor">Goldberg, I.</span>, and <span class="refAuthor">C. A. Wood</span>, <span class="refTitle">"The Flexible Round-Optimized Schnorr Threshold (FROST) Protocol for Two-Round Schnorr Signatures"</span>, <span class="seriesInfo">RFC 9591</span>, <span class="seriesInfo">DOI 10.17487/RFC9591</span>, <time datetime="2024-06" class="refDate">June 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9591">https://www.rfc-editor.org/rfc/rfc9591</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC9846">[RFC9846]</dt>
+        <dd>
+<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 9846</span>, <span class="seriesInfo">DOI 10.17487/RFC9846</span>, <time datetime="2026-07" class="refDate">July 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9846">https://www.rfc-editor.org/rfc/rfc9846</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RowHammer14">[RowHammer14]</dt>
         <dd>
-<span class="refAuthor">Kim, Y.</span>, <span class="refAuthor">Daly, R.</span>, <span class="refAuthor">Kim, J.</span>, <span class="refAuthor">Fallin, C.</span>, <span class="refAuthor">Lee, J.</span>, <span class="refAuthor">Lee, D.</span>, <span class="refAuthor">Wilkerson, C.</span>, and <span class="refAuthor">K. Mutlu</span>, <span class="refTitle">"Flipping Bits in Memory Without Accessing Them: An Experimental Study of DRAM Disturbance Errors"</span>, <time datetime="2014-06" class="refDate">June 2014</time>, <span>&lt;<a href="https://users.ece.cmu.edu/~yoonguk/papers/kim-isca14.pdf">https://users.ece.cmu.edu/~yoonguk/papers/kim-isca14.pdf</a>&gt;</span>. </dd>
+<span class="refAuthor">Kim, Y.</span>, <span class="refAuthor">Daly, R.</span>, <span class="refAuthor">Kim, J.</span>, <span class="refAuthor">Fallin, C.</span>, <span class="refAuthor">Lee, J.</span>, <span class="refAuthor">Lee, D.</span>, <span class="refAuthor">Wilkerson, C.</span>, <span class="refAuthor">Lai, K.</span>, and <span class="refAuthor">O. Mutlu</span>, <span class="refTitle">"Flipping Bits in Memory Without Accessing Them: An Experimental Study of DRAM Disturbance Errors"</span>, <time datetime="2014-06" class="refDate">June 2014</time>, <span>&lt;<a href="https://users.ece.cmu.edu/~yoonguk/papers/kim-isca14.pdf">https://users.ece.cmu.edu/~yoonguk/papers/kim-isca14.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RP17">[RP17]</dt>
         <dd>
 <span class="refAuthor">Romailler, Y.</span> and <span class="refAuthor">S. Pelissier</span>, <span class="refTitle">"Practical fault attack against the Ed25519 and EdDSA signature schemes"</span>, <time datetime="2017-09" class="refDate">September 2017</time>, <span>&lt;<a href="https://romailler.ch/ddl/10.1109_FDTC.2017.12_eddsa.pdf">https://romailler.ch/ddl/10.1109_FDTC.2017.12_eddsa.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="rusty_mill">[rusty_mill]</dt>
+        <dd>
+<span class="refAuthor">Rusty-Mill</span>, <span class="refTitle">"rusty_mill, crate rusty_pk"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/Rusty-Mill/rusty_mill">https://github.com/Rusty-Mill/rusty_mill</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="SB18">[SB18]</dt>
         <dd>
@@ -1592,9 +1771,13 @@ RANDOM DATA = { }
         <dd>
 <span class="refAuthor">Samwel, N.</span>, <span class="refAuthor">Batina, L.</span>, <span class="refAuthor">Bertoni, G.</span>, <span class="refAuthor">Daemen, J.</span>, and <span class="refAuthor">R. Susella</span>, <span class="refTitle">"Breaking Ed25519 in WolfSSL"</span>, <time datetime="2017-10" class="refDate">October 2017</time>, <span>&lt;<a href="https://eprint.iacr.org/2017/985.pdf">https://eprint.iacr.org/2017/985.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="scytale">[scytale]</dt>
+        <dd>
+<span class="refAuthor">user-serviceable-parts</span>, <span class="refTitle">"scytale"</span>, <span>n.d.</span>, <span>&lt;<a href="https://github.com/user-serviceable-parts/scytale">https://github.com/user-serviceable-parts/scytale</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="SH16">[SH16]</dt>
         <dd>
-<span class="refAuthor">Seuschek, H.</span>, <span class="refAuthor">Heyszl, J.</span>, and <span class="refAuthor">F. De Santis</span>, <span class="refTitle">"A Cautionary Note: Side-Channel Leakage Implications of Deterministic Signature Schemes"</span>, <time datetime="2016-01" class="refDate">January 2016</time>, <span>&lt;<a href="http://www.cs2.deib.polimi.it/slides_16/01_Seuschek_Deterministic_Signatures.pdf">http://www.cs2.deib.polimi.it/slides_16/01_Seuschek_Deterministic_Signatures.pdf</a>&gt;</span>. </dd>
+<span class="refAuthor">Seuschek, H.</span>, <span class="refAuthor">Heyszl, J.</span>, and <span class="refAuthor">F. De Santis</span>, <span class="refTitle">"A Cautionary Note: Side-Channel Leakage Implications of Deterministic Signature Schemes"</span>, <time datetime="2016-01" class="refDate">January 2016</time>, <span>&lt;<a href="https://www.cs2.deib.polimi.it/slides_16/01_Seuschek_Deterministic_Signatures.pdf">https://www.cs2.deib.polimi.it/slides_16/01_Seuschek_Deterministic_Signatures.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="SideChannel">[SideChannel]</dt>
         <dd>
@@ -1602,7 +1785,7 @@ RANDOM DATA = { }
 <dd class="break"></dd>
 <dt id="TPM-Fail19">[TPM-Fail19]</dt>
         <dd>
-<span class="refAuthor">Moghimi, D.</span>, <span class="refAuthor">Sunar, B.</span>, <span class="refAuthor">Eisenbarth, T.</span>, and <span class="refAuthor">N. Heninge</span>, <span class="refTitle">"TPM-FAIL: TPM meets Timing and Lattice Attacks"</span>, <time datetime="2019-10" class="refDate">October 2019</time>, <span>&lt;<a href="https://tpm.fail/">https://tpm.fail/</a>&gt;</span>. </dd>
+<span class="refAuthor">Moghimi, D.</span>, <span class="refAuthor">Sunar, B.</span>, <span class="refAuthor">Eisenbarth, T.</span>, and <span class="refAuthor">N. Heninger</span>, <span class="refTitle">"TPM-FAIL: TPM meets Timing and Lattice Attacks"</span>, <time datetime="2019-11" class="refDate">November 2019</time>, <span>&lt;<a href="https://tpm.fail/">https://tpm.fail/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="WPB19">[WPB19]</dt>
         <dd>
@@ -1617,109 +1800,568 @@ RANDOM DATA = { }
 </div>
 </section>
 </div>
-<div id="change-log">
+<div id="test">
 <section id="appendix-A">
+      <h2 id="name-test-vectors">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-test-vectors" class="section-name selfRef">Test Vectors</a>
+      </h2>
+<p id="appendix-A-1">Each test vector gives the output of Sign_internal (<a href="#interface" class="auto internal xref">Section 5</a>) for the given Z. The private keys are from <span>[<a href="#RFC8032" class="cite xref">RFC8032</a>]</span> and Appendix A.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>, and the message is the ASCII string "sample". All values are in hexadecimal.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<div id="hedged-eddsa">
+<section id="appendix-A.1">
+        <h3 id="name-hedged-eddsa-2">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-hedged-eddsa-2" class="section-name selfRef">Hedged EdDSA</a>
+        </h3>
+<p id="appendix-A.1-1">PREFIX’ is prefix’ in <a href="#HedgedEdDSA" class="auto internal xref">Section 3</a>. NONCE is r from step (2), reduced modulo the group order L and encoded in little-endian order.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<div id="hedged-ed25519">
+<section id="appendix-A.1.1">
+          <h4 id="name-hedged-ed25519">
+<a href="#appendix-A.1.1" class="section-number selfRef">A.1.1. </a><a href="#name-hedged-ed25519" class="section-name selfRef">Hedged Ed25519</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.1.1-1">
+<pre>
+ SECRET KEY = 9d61b19deffd5a60ba844af492ec2cc44449c5697b326919
+              703bac031cae7f60
+ PUBLIC KEY = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325
+              af021a68f707511a
+    MESSAGE = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f
+    PREFIX’ = 6b051dd0c5b13a37382aafc5ffd7ab7697e92e8455966b6f
+              a82b290cd3215353
+      NONCE = f561eed442a316b535b41bd460d4bbd1dda74119dff86e45
+              4c2a1a304b9c330b
+  SIGNATURE = 71805036dbf7e6398424bad0c114923bea0ae7d9e312857a
+              fcbd8f040f2517895e8d8f46b8e36f2414ca7b6694a9915f
+              87f3d1a65fc37dd9f25a67d29439f90f
+</pre><a href="#appendix-A.1.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="hedged-ed25519ctx">
+<section id="appendix-A.1.2">
+          <h4 id="name-hedged-ed25519ctx">
+<a href="#appendix-A.1.2" class="section-number selfRef">A.1.2. </a><a href="#name-hedged-ed25519ctx" class="section-name selfRef">Hedged Ed25519ctx</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.1.2-1">
+<pre>
+ SECRET KEY = 0305334e381af78f141cb666f6199f57bc3495335a256a95
+              bd2a55bf546663f6
+ PUBLIC KEY = dfc9425e4f968f7f0c29f0259cf5f9aed6851c2bb4ad8bfb
+              860cfee0ab248292
+    MESSAGE = 73616d706c65
+    CONTEXT = 666f6f
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f
+    PREFIX’ = 00cfc914b70c3af4ed72ff6a93fff6777c556548f2bfe80b
+              5301cdf90c5fe560
+      NONCE = 8e0ce804d947605dd197a426492838209567a76a703a5001
+              a8eac4150a01e805
+  SIGNATURE = a2794b8b03f091d00e32706abe2c62c0f1a50f118b4fc299
+              47a4c568fad827d5879132f3efa9870b4cc40030315a1bb3
+              b3c2a1d60c1ad6e5094cc452b540060c
+</pre><a href="#appendix-A.1.2-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="hedged-ed25519ph">
+<section id="appendix-A.1.3">
+          <h4 id="name-hedged-ed25519ph">
+<a href="#appendix-A.1.3" class="section-number selfRef">A.1.3. </a><a href="#name-hedged-ed25519ph" class="section-name selfRef">Hedged Ed25519ph</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.1.3-1">
+<pre>
+ SECRET KEY = 9d61b19deffd5a60ba844af492ec2cc44449c5697b326919
+              703bac031cae7f60
+ PUBLIC KEY = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325
+              af021a68f707511a
+    MESSAGE = 73616d706c65
+    CONTEXT = (empty)
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f
+    PREFIX’ = 6b051dd0c5b13a37382aafc5ffd7ab7697e92e8455966b6f
+              a82b290cd3215353
+      NONCE = 17c1693915fc5fb087d7ba474b14447d95d799768788d218
+              1407fa87a938380e
+  SIGNATURE = 4eb6a5b4b219e9f3fc9af1502a4cc7c6452818298bc624c9
+              2e27851dae275a280bb53c431bdab82c290bf97ae5fda6f0
+              4c7efc73fdd35dd9268656f6908c8605
+</pre><a href="#appendix-A.1.3-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="hedged-ed448">
+<section id="appendix-A.1.4">
+          <h4 id="name-hedged-ed448">
+<a href="#appendix-A.1.4" class="section-number selfRef">A.1.4. </a><a href="#name-hedged-ed448" class="section-name selfRef">Hedged Ed448</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.1.4-1">
+<pre>
+ SECRET KEY = 6c82a562cb808d10d632be89c8513ebf6c929f34ddfa8c9f
+              63c9960ef6e348a3528c8a3fcc2f044e39a3fc5b94492f8f
+              032e7549a20098f95b
+ PUBLIC KEY = 5fd7449b59b461fd2ce787ec616ad46a1da1342485a70e1f
+              8a0ea75d80e96778edf124769b46c7061bd6783df1e50f6c
+              d1fa1abeafe8256180
+    MESSAGE = 73616d706c65
+    CONTEXT = (empty)
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+              303132333435363738
+    PREFIX’ = ecce1213c8dc5cd9ab5ceb10d7e3daf96a9a68913f5350b8
+              4043ca02ad5cd1fed4d2aad8285a0d1046feb864c3182c8a
+              00b4146f4a138fd2f7
+      NONCE = 7aca8ff1fef09b16068c39ab7df7a824b6815f238da7b6ab
+              8c2d6ac02847b1d47157de36362ecfb05ba166c470a2c31c
+              2c4ddeaed479f70400
+  SIGNATURE = 00cc89cc3f469287d90241541cf9aabe55b36d04a4270916
+              5561eda6c63e302bc26ca21e9c6e85aba12511ea2f01de2b
+              5e2ba5c28be96b8900ff6b682406ee40bf833b0afc860664
+              967cc1f1316e793a211bf427d1eb4722d5a7cf136d693848
+              ae72a7259860714415abe9d0a2db35e11d00
+</pre><a href="#appendix-A.1.4-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="hedged-ed448ph">
+<section id="appendix-A.1.5">
+          <h4 id="name-hedged-ed448ph">
+<a href="#appendix-A.1.5" class="section-number selfRef">A.1.5. </a><a href="#name-hedged-ed448ph" class="section-name selfRef">Hedged Ed448ph</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.1.5-1">
+<pre>
+ SECRET KEY = 6c82a562cb808d10d632be89c8513ebf6c929f34ddfa8c9f
+              63c9960ef6e348a3528c8a3fcc2f044e39a3fc5b94492f8f
+              032e7549a20098f95b
+ PUBLIC KEY = 5fd7449b59b461fd2ce787ec616ad46a1da1342485a70e1f
+              8a0ea75d80e96778edf124769b46c7061bd6783df1e50f6c
+              d1fa1abeafe8256180
+    MESSAGE = 73616d706c65
+    CONTEXT = (empty)
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+              303132333435363738
+    PREFIX’ = ecce1213c8dc5cd9ab5ceb10d7e3daf96a9a68913f5350b8
+              4043ca02ad5cd1fed4d2aad8285a0d1046feb864c3182c8a
+              00b4146f4a138fd2f7
+      NONCE = d2a508f9986d404819826fc0dbf61a61ed8a0894ba19665f
+              6eb9018a759cdaa6661c1cb00534d78cd5957bdaa61d4ddf
+              cac8c46fa3b87f1100
+  SIGNATURE = b9f8e0bdf72bf620da8b63139d5c256af5d918cf75723d8a
+              a59f6ea00831f1e261716e734f33553c1de1cbc8b1a2530b
+              18c3389f6a432563800768e271a493a6d1a74af01417c886
+              ca38de16a858f843df77d04afb474444c4ebd1ac104bffbd
+              599561453bd67b5843698ee0ef5ffbba0800
+</pre><a href="#appendix-A.1.5-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="hedged-ecdsa">
+<section id="appendix-A.2">
+        <h3 id="name-hedged-ecdsa-2">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-hedged-ecdsa-2" class="section-name selfRef">Hedged ECDSA</a>
+        </h3>
+<p id="appendix-A.2-1">The names x, Ux, Uy, k, r, and s are as in Appendix A.2 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+<div id="p-256-with-sha-256">
+<section id="appendix-A.2.1">
+          <h4 id="name-p-256-with-sha-256">
+<a href="#appendix-A.2.1" class="section-number selfRef">A.2.1. </a><a href="#name-p-256-with-sha-256" class="section-name selfRef">P-256 with SHA-256</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.2.1-1">
+<pre>
+          x = c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b12
+              7b8a622b120f6721
+         Ux = 60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6c
+              e669622e60f29fb6
+         Uy = 7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f51
+              77a3c294d4462299
+    message = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f
+          k = c3e57ca528ad55c535bae4c494eba1518bb72ca23222376e
+              7688db4c1cc15bbc
+          r = 5d5e7971bde52833bd5397914c616e64175e47c0d8329925
+              d16a3dc72bf7c20f
+          s = 7aec33601649f5a95a193a0f9deb88f65a182a40075bbd1e
+              9b451b0ee196d97e
+</pre><a href="#appendix-A.2.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-384-with-sha-384">
+<section id="appendix-A.2.2">
+          <h4 id="name-p-384-with-sha-384">
+<a href="#appendix-A.2.2" class="section-number selfRef">A.2.2. </a><a href="#name-p-384-with-sha-384" class="section-name selfRef">P-384 with SHA-384</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.2.2-1">
+<pre>
+          x = 6b9d3dad2e1b8c1c05b19875b6659f4de23c3b667bf297ba
+              9aa47740787137d896d5724e4c70a825f872c9ea60d2edf5
+         Ux = ec3a4e415b4e19a4568618029f427fa5da9a8bc4ae92e02e
+              06aae5286b300c64def8f0ea9055866064a254515480bc13
+         Uy = 8015d9b72d7d57244ea8ef9ac0c621896708a59367f9dfb9
+              f54ca84b3f1c9db1288b231c3ae0d4fe7344fd2533264720
+    message = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+          k = cc3eece8043fd6af478e3885dd6cbf3b21056b3c6ae34fb8
+              b9cffe8c04421c69164309513f7e6364c4bbe8ad1fc4ffeb
+          r = 78c0bf158a99880ef9d199ee2196158162b1ddd04bfd962c
+              6dc4315d69daf6f48cb5b7c06eae886bc91cf7d3b6ce8663
+          s = 63d19a3012b9d1fa0abeaed70ca75ba1e7c08e46fd8fd052
+              8b7e8a1f785b957ae1c8d7b429bd6b4691f9da720dea19f8
+</pre><a href="#appendix-A.2.2-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-521-with-sha-512">
+<section id="appendix-A.2.3">
+          <h4 id="name-p-521-with-sha-512">
+<a href="#appendix-A.2.3" class="section-number selfRef">A.2.3. </a><a href="#name-p-521-with-sha-512" class="section-name selfRef">P-521 with SHA-512</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.2.3-1">
+<pre>
+          x = 00fad06daa62ba3b25d2fb40133da757205de67f5bb0018f
+              ee8c86e1b68c7e75caa896eb32f1f47c70855836a6d16fcc
+              1466f6d8fbec67db89ec0c08b0e996b83538
+         Ux = 01894550d0785932e00eaa23b694f213f8c3121f86dc97a0
+              4e5a7167db4e5bcd371123d46e45db6b5d5370a7f20fb633
+              155d38ffa16d2bd761dcac474b9a2f5023a4
+         Uy = 00493101c962cd4d2fddf782285e64584139c2f91b47f87f
+              f82354d6630f746a28a0db25741b5b34a828008b22acc23f
+              924faafbd4d33f81ea66956dfeaa2bfdfcf5
+    message = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+              303132333435363738393a3b3c3d3e3f4041
+          k = 0139aa1526f141c04e8d62f86788c8d57373e08d3898f2b7
+              895bf8696c8c16a0b795b40287544637b74180a930e35107
+              620ac4ed5dccc45f94ebec177e584cacfb10
+          r = 019b08516a2cb39286291c3385f1bbb03d86138f35f59fc7
+              05a2f3a2a58bf47ddad9c426768a9f3e40563bf05906d1a4
+              091dfc1a85abc172bb2d64cf1198bfff91c4
+          s = 01ceca66bcb5a85f8e10cbd8200e51e2656388fab78075e5
+              1a3fffbfa02e4bff7c6c89a9e6b4753f13ce1f46a042bedb
+              8004c11e9b353a46987929d50a0124494bc4
+</pre><a href="#appendix-A.2.3-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-256-with-shake128-and-kmac128">
+<section id="appendix-A.2.4">
+          <h4 id="name-p-256-with-shake128-and-kma">
+<a href="#appendix-A.2.4" class="section-number selfRef">A.2.4. </a><a href="#name-p-256-with-shake128-and-kma" class="section-name selfRef">P-256 with SHAKE128 and KMAC128</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.2.4-1">
+<pre>
+          x = c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b12
+              7b8a622b120f6721
+         Ux = 60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6c
+              e669622e60f29fb6
+         Uy = 7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f51
+              77a3c294d4462299
+    message = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f
+          k = d1f9f9e3535fd7a8255ec52568c0e585c5ecb78d31d8f03f
+              f55a9cd6f6290869
+          r = 9ffc0783d6c45ce58716ef3417dd6978f7b88d5d2f92df1e
+              1721f0cb4d26fe2b
+          s = ce0df9d03e9fdf9caed9fdefc13c1dfdcc23001c7204d001
+              beaeb77ca8cf93d1
+</pre><a href="#appendix-A.2.4-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-384-with-shake256-and-kmac256">
+<section id="appendix-A.2.5">
+          <h4 id="name-p-384-with-shake256-and-kma">
+<a href="#appendix-A.2.5" class="section-number selfRef">A.2.5. </a><a href="#name-p-384-with-shake256-and-kma" class="section-name selfRef">P-384 with SHAKE256 and KMAC256</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.2.5-1">
+<pre>
+          x = 6b9d3dad2e1b8c1c05b19875b6659f4de23c3b667bf297ba
+              9aa47740787137d896d5724e4c70a825f872c9ea60d2edf5
+         Ux = ec3a4e415b4e19a4568618029f427fa5da9a8bc4ae92e02e
+              06aae5286b300c64def8f0ea9055866064a254515480bc13
+         Uy = 8015d9b72d7d57244ea8ef9ac0c621896708a59367f9dfb9
+              f54ca84b3f1c9db1288b231c3ae0d4fe7344fd2533264720
+    message = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+          k = 2d0d3bf5fd52699ff8a3a5ac91aff3a5cbff48e3e59aea41
+              d70484d4056db0da3e49de2e1397414c1297f7454360d759
+          r = 79d5312e2dc03a275ed4d03098558ca02828a90f2dacc49e
+              19cc3db1789710cbf485ac008d40112947ed326fa876bcd6
+          s = 567fdabbaceed3472a80a01881ac34a07bbadea663205b4b
+              6e39dde1d0db28d041a9bf1859691a0341edaf6a36ca2de5
+</pre><a href="#appendix-A.2.5-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="p-521-with-shake256-and-kmac256">
+<section id="appendix-A.2.6">
+          <h4 id="name-p-521-with-shake256-and-kma">
+<a href="#appendix-A.2.6" class="section-number selfRef">A.2.6. </a><a href="#name-p-521-with-shake256-and-kma" class="section-name selfRef">P-521 with SHAKE256 and KMAC256</a>
+          </h4>
+<div class="alignLeft art-text artwork" id="appendix-A.2.6-1">
+<pre>
+          x = 00fad06daa62ba3b25d2fb40133da757205de67f5bb0018f
+              ee8c86e1b68c7e75caa896eb32f1f47c70855836a6d16fcc
+              1466f6d8fbec67db89ec0c08b0e996b83538
+         Ux = 01894550d0785932e00eaa23b694f213f8c3121f86dc97a0
+              4e5a7167db4e5bcd371123d46e45db6b5d5370a7f20fb633
+              155d38ffa16d2bd761dcac474b9a2f5023a4
+         Uy = 00493101c962cd4d2fddf782285e64584139c2f91b47f87f
+              f82354d6630f746a28a0db25741b5b34a828008b22acc23f
+              924faafbd4d33f81ea66956dfeaa2bfdfcf5
+    message = 73616d706c65
+          Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+              18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+              303132333435363738393a3b3c3d3e3f4041
+          k = 01708a9671189ec8df2bd458d65941b0950caffa89518baf
+              2c70322248724bae51947d397e4dbe727dff05a2b532d65a
+              1a64619ed0dfdbfedd72a37468a30e46f99b
+          r = 01e6b8577abdfe9c85e67f11fbb03961e6ba56f5f007316e
+              9a2d00a58059e4a01c405bacff0c03935744d40750765f4b
+              ab19347b5d414ea0f9f343a906500d1d641a
+          s = 017d0765baa794b51f466f0c1d2fd0f297a468ee95973166
+              0a8a9416c8b7b619ee10bea091e0df9bdfea51226ca6278a
+              e37af78863961037c81e06b4a21ce0a7f736
+</pre><a href="#appendix-A.2.6-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="impl">
+<section id="appendix-B">
+      <h2 id="name-implementation-status">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
+      </h2>
+<p id="appendix-B-1">This section is to be removed before publishing as an RFC.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<p id="appendix-B-2">This section lists known implementations as of December 2026, as proposed in <span>[<a href="#RFC7942" class="cite xref">RFC7942</a>]</span>. The information is based on the source code and has not been verified by the implementers.<a href="#appendix-B-2" class="pilcrow">¶</a></p>
+<p id="appendix-B-3">Implementations of the constructions in this document:<a href="#appendix-B-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-4.1">
+          <p id="appendix-B-4.1.1">Go <span>[<a href="#Go-ECDSA" class="cite xref">Go-ECDSA</a>]</span>, version 1.27: The standard library uses Hedged ECDSA as specified in <a href="#HedgedECDSA" class="auto internal xref">Section 4</a> by default for P-224, P-256, P-384, and P-521, and reproduces the test vectors with SHA-256, SHA-384, and SHA-512 in <a href="#test" class="auto internal xref">Appendix A</a>. The public signing function takes a hash value as input and always uses HMAC with SHA-512, see <a href="#otherhash" class="auto internal xref">Section 4.2</a>. Ed25519 signing is deterministic.<a href="#appendix-B-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.2">
+          <p id="appendix-B-4.2.1">MySuiteA <span>[<a href="#MySuiteA" class="cite xref">MySuiteA</a>]</span>: C implementation by Danny Niu of Hedged EdDSA and Hedged ECDSA. It reproduces the EdDSA test vectors and the ECDSA test vectors for P-256 with SHA-256, P-384 with SHA-384, and P-256 with SHAKE128.<a href="#appendix-B-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.3">
+          <p id="appendix-B-4.3.1">Ericsson: Python implementation of Hedged EdDSA and Hedged ECDSA, including the variants with SHAKE and KMAC. It was used to generate the test vectors in <a href="#test" class="auto internal xref">Appendix A</a>.<a href="#appendix-B-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.4">
+          <p id="appendix-B-4.4.1">rusty_mill <span>[<a href="#rusty_mill" class="cite xref">rusty_mill</a>]</span>: Rust implementation of Hedged ECDSA for P-256 and P-384.<a href="#appendix-B-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-4.5">
+          <p id="appendix-B-4.5.1">scytale <span>[<a href="#scytale" class="cite xref">scytale</a>]</span>: Rust implementation of Hedged ECDSA and Hedged EdDSA. Signing with Ed448 uses a Z of 32 octets and does not match the test vectors.<a href="#appendix-B-4.5.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-B-5">Implementations of other hedged constructions, which do not match the test vectors in this document:<a href="#appendix-B-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-6.1">
+          <p id="appendix-B-6.1.1">Apple corecrypto <span>[<a href="#corecrypto" class="cite xref">corecrypto</a>]</span>: Signing with Ed25519 and Ed448 is hedged by default, based on an earlier version of this document <span>[<a href="#Mattsson-04" class="cite xref">Mattsson-04</a>]</span>. No attacks on that construction are known. It was later replaced by the construction in <a href="#HedgedEdDSA" class="auto internal xref">Section 3</a>.<a href="#appendix-B-6.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-6.2">
+          <p id="appendix-B-6.2.1">libsodium <span>[<a href="#libSodium" class="cite xref">libSodium</a>]</span>: Hedged Ed25519 is available as a compile-time option.<a href="#appendix-B-6.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-6.3">
+          <p id="appendix-B-6.3.1">noble-curves <span>[<a href="#noble-curves" class="cite xref">noble-curves</a>]</span>: Hedged ECDSA is available as an option, using Section 3.6 of <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>.<a href="#appendix-B-6.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-6.4">
+          <p id="appendix-B-6.4.1">OpenSSL <span>[<a href="#OpenSSL13a" class="cite xref">OpenSSL13a</a>]</span> <span>[<a href="#OpenSSL13b" class="cite xref">OpenSSL13b</a>]</span>: By default, ECDSA nonces are generated from the private key, the message digest, and randomness.<a href="#appendix-B-6.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="change-log">
+<section id="appendix-C">
       <h2 id="name-change-log">
 <a href="#name-change-log" class="section-name selfRef">Change log</a>
       </h2>
-<p id="appendix-A-1">This section is to be removed before publishing as an RFC.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
-<p id="appendix-A-2">Changes from -03 to -04:<a href="#appendix-A-2" class="pilcrow">¶</a></p>
+<p id="appendix-C-1">This section is to be removed before publishing as an RFC.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-C-2">Changes from -05 to -06:<a href="#appendix-C-2" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="appendix-A-3.1">
-          <p id="appendix-A-3.1.1">Resubmission<a href="#appendix-A-3.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="appendix-C-3.1">
+          <p id="appendix-C-3.1.1">Added test vectors for Hedged EdDSA and Hedged ECDSA.<a href="#appendix-C-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.2">
+          <p id="appendix-C-3.2.1">Added a derandomized signing interface with Z as an explicit input, and an explanation of the length of Z.<a href="#appendix-C-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.3">
+          <p id="appendix-C-3.3.1">Added section on algorithm names and identifiers. No new identifiers are defined.<a href="#appendix-C-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.4">
+          <p id="appendix-C-3.4.1">Added an appendix on implementation status.<a href="#appendix-C-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.5">
+          <p id="appendix-C-3.5.1">Clarified the use of KMAC: the output length is in bits and is now called maclen, as hlen is the length of h1 in RFC 6979, and the lengths of K and V and the block size for the zero padding are stated.<a href="#appendix-C-3.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.6">
+          <p id="appendix-C-3.6.1">Added a section on security properties.<a href="#appendix-C-3.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.7">
+          <p id="appendix-C-3.7.1">Moved the recommendation of Hedged EdDSA for new deployments to the introduction.<a href="#appendix-C-3.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.8">
+          <p id="appendix-C-3.8.1">Clarified that HMAC can use another hash function when the signing interface takes a hash value as input, as in RFC 6979.<a href="#appendix-C-3.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.9">
+          <p id="appendix-C-3.9.1">Removed the option to use HMAC with SHAKE, which was not defined. KMAC is recommended, and HMAC with another hash function is allowed.<a href="#appendix-C-3.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.10">
+          <p id="appendix-C-3.10.1">Made the statement on reuse of Z more precise, and removed the statement that different signatures over equal messages prevent information leakage.<a href="#appendix-C-3.10.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.11">
+          <p id="appendix-C-3.11.1">Added IANA considerations.<a href="#appendix-C-3.11.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.12">
+          <p id="appendix-C-3.12.1">Moved the requirements on Z to the section on the signing interface and changed SHALL to MUST.<a href="#appendix-C-3.12.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.13">
+          <p id="appendix-C-3.13.1">Shortened the list of RFCs that recommend deterministic signatures, and removed the statement on alignment between IETF, NIST, and BSI.<a href="#appendix-C-3.13.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.14">
+          <p id="appendix-C-3.14.1">Updated the FIPS 204 reference to the final version and removed unused references.<a href="#appendix-C-3.14.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.15">
+          <p id="appendix-C-3.15.1">Added Danny Niu as author.<a href="#appendix-C-3.15.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.16">
+          <p id="appendix-C-3.16.1">Restructured the document: the introduction now starts with what the document does, subsections were added to the introduction, the Hedged ECDSA section, and the security considerations, and the test vectors are in an appendix.<a href="#appendix-C-3.16.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-3.17">
+          <p id="appendix-C-3.17.1">Editorial changes.<a href="#appendix-C-3.17.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="appendix-A-4">Changes from -02 to -03:<a href="#appendix-A-4" class="pilcrow">¶</a></p>
+<p id="appendix-C-4">Changes from -04 to -05:<a href="#appendix-C-4" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="appendix-A-5.1">
-          <p id="appendix-A-5.1.1">Same randomness Z in step d and f to align with HMAC_DRBG.<a href="#appendix-A-5.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="appendix-C-5.1">
+          <p id="appendix-C-5.1.1">Changed Hedged EdDSA to the construction suggested by Bernstein, where prefix is hashed with Z before use.<a href="#appendix-C-5.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-5.2">
-          <p id="appendix-A-5.2.1">Changed Hedged EdDSA order to 0x00 || Z || dom2(F, C) instead of dom2(F, C) || Z. This avoids collisions with RFC 8032 and aligns with Bernstein's recommendation to put Z before the context.<a href="#appendix-A-5.2.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-5.2">
+          <p id="appendix-C-5.2.1">Changed the KMAC output length to 8 · ⌈qlen / 8⌉.<a href="#appendix-C-5.2.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-5.3">
-          <p id="appendix-A-5.3.1">Changed KMAC output length recommendations to avoid multiple invocations.<a href="#appendix-A-5.3.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-5.3">
+          <p id="appendix-C-5.3.1">Clarified that the number of zeroes in the padding is non-negative and the smallest possible.<a href="#appendix-C-5.3.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-5.4">
-          <p id="appendix-A-5.4.1">Updates some text to align with the hedged signatures/signing terminology.<a href="#appendix-A-5.4.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-5.4">
+          <p id="appendix-C-5.4.1">Described Z as the combination of entropy_input and nonce in HMAC_DRBG.<a href="#appendix-C-5.4.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-5.5">
-          <p id="appendix-A-5.5.1">Added more description about the construction.<a href="#appendix-A-5.5.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-5.5">
+          <p id="appendix-C-5.5.1">Updated security considerations.<a href="#appendix-C-5.5.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-5.6">
-          <p id="appendix-A-5.6.1">Editorial changes.<a href="#appendix-A-5.6.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-5.6">
+          <p id="appendix-C-5.6.1">Editorial changes.<a href="#appendix-C-5.6.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="appendix-A-6">Changes from -01 to -02:<a href="#appendix-A-6" class="pilcrow">¶</a></p>
+<p id="appendix-C-6">Changes from -03 to -04:<a href="#appendix-C-6" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="appendix-A-7.1">
-          <p id="appendix-A-7.1.1">Different names Zd and Zf for the randomness in ECDSA.<a href="#appendix-A-7.1.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="appendix-A-7.2">
-          <p id="appendix-A-7.2.1">Added empty test vector section as TODO.<a href="#appendix-A-7.2.1" class="pilcrow">¶</a></p>
+<li class="normal" id="appendix-C-7.1">
+          <p id="appendix-C-7.1.1">Resubmission<a href="#appendix-C-7.1.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="appendix-A-8">Changes from -00 to -01:<a href="#appendix-A-8" class="pilcrow">¶</a></p>
+<p id="appendix-C-8">Changes from -02 to -03:<a href="#appendix-C-8" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="appendix-A-9.1">
-          <p id="appendix-A-9.1.1">Changed terminology to hedged signatures/signing.<a href="#appendix-A-9.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="appendix-C-9.1">
+          <p id="appendix-C-9.1.1">Same randomness Z in step d and f to align with HMAC_DRBG.<a href="#appendix-C-9.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.2">
-          <p id="appendix-A-9.2.1">Added reference to the FIPS 204 (ML-DSA) where hedged signatures are the default.<a href="#appendix-A-9.2.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-9.2">
+          <p id="appendix-C-9.2.1">Changed Hedged EdDSA order to 0x00 || Z || dom2(F, C) instead of dom2(F, C) || Z. This avoids collisions with RFC 8032 and aligns with Bernstein's recommendation to put Z before the context.<a href="#appendix-C-9.2.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.3">
-          <p id="appendix-A-9.3.1">Added a second 000... padding that separates the context from the prefix, aligning with BSI recommendations.<a href="#appendix-A-9.3.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-9.3">
+          <p id="appendix-C-9.3.1">Changed KMAC output length recommendations to avoid multiple invocations.<a href="#appendix-C-9.3.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.4">
-          <p id="appendix-A-9.4.1">Added note that Z in step f is not reused from step d.<a href="#appendix-A-9.4.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-9.4">
+          <p id="appendix-C-9.4.1">Updates some text to align with the hedged signatures/signing terminology.<a href="#appendix-C-9.4.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.5">
-          <p id="appendix-A-9.5.1">Added note on "internal octet" is 0x01 from RFC 6979.<a href="#appendix-A-9.5.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-9.5">
+          <p id="appendix-C-9.5.1">Added more description about the construction.<a href="#appendix-C-9.5.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.6">
-          <p id="appendix-A-9.6.1">Removed incorrect statement that context fit in first block.<a href="#appendix-A-9.6.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-9.6">
+          <p id="appendix-C-9.6.1">Editorial changes.<a href="#appendix-C-9.6.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.7">
-          <p id="appendix-A-9.7.1">Added more description about the construction.<a href="#appendix-A-9.7.1" class="pilcrow">¶</a></p>
+      </ul>
+<p id="appendix-C-10">Changes from -01 to -02:<a href="#appendix-C-10" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-11.1">
+          <p id="appendix-C-11.1.1">Different names Zd and Zf for the randomness in ECDSA.<a href="#appendix-C-11.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.8">
-          <p id="appendix-A-9.8.1">Moved "For discussion" section to GitHub issue.<a href="#appendix-A-9.8.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="appendix-C-11.2">
+          <p id="appendix-C-11.2.1">Added empty test vector section as TODO.<a href="#appendix-C-11.2.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="appendix-A-9.9">
-          <p id="appendix-A-9.9.1">Editorial changes.<a href="#appendix-A-9.9.1" class="pilcrow">¶</a></p>
+      </ul>
+<p id="appendix-C-12">Changes from -00 to -01:<a href="#appendix-C-12" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-13.1">
+          <p id="appendix-C-13.1.1">Changed terminology to hedged signatures/signing.<a href="#appendix-C-13.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.2">
+          <p id="appendix-C-13.2.1">Added reference to the FIPS 204 (ML-DSA) where hedged signatures are the default.<a href="#appendix-C-13.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.3">
+          <p id="appendix-C-13.3.1">Added a second 000... padding that separates the context from the prefix, aligning with BSI recommendations.<a href="#appendix-C-13.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.4">
+          <p id="appendix-C-13.4.1">Added note that Z in step f is not reused from step d.<a href="#appendix-C-13.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.5">
+          <p id="appendix-C-13.5.1">Added note on "internal octet" is 0x01 from RFC 6979.<a href="#appendix-C-13.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.6">
+          <p id="appendix-C-13.6.1">Removed incorrect statement that context fit in first block.<a href="#appendix-C-13.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.7">
+          <p id="appendix-C-13.7.1">Added more description about the construction.<a href="#appendix-C-13.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.8">
+          <p id="appendix-C-13.8.1">Moved "For discussion" section to GitHub issue.<a href="#appendix-C-13.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-13.9">
+          <p id="appendix-C-13.9.1">Editorial changes.<a href="#appendix-C-13.9.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
 </div>
 <div id="acknowledgments">
-<section id="appendix-B">
+<section id="appendix-D">
       <h2 id="name-acknowledgments">
 <a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
       </h2>
-<p id="appendix-B-1">The authors would like to thank
+<p id="appendix-D-1">The authors would like to thank
 <span class="contact-name">Tony Arcieri</span>,
+<span class="contact-name">Daniel J. Bernstein</span>,
 <span class="contact-name">Uri Blumenthal</span>,
 <span class="contact-name">Carsten Bormann</span>,
+<span class="contact-name">Dan Brown</span>,
 <span class="contact-name">Taylor R Campbell</span>,
 <span class="contact-name">Quynh Dang</span>,
 <span class="contact-name">Håkan Englund</span>,
 <span class="contact-name">Janos Follath</span>,
 <span class="contact-name">Phillip Hallam-Baker</span>,
+<span class="contact-name">Sönke Jendral</span>,
+<span class="contact-name">Simon Josefsson</span>,
+<span class="contact-name">Alicja Kario</span>,
 <span class="contact-name">Chelsea Komlo</span>,
 <span class="contact-name">Niklas Lindskog</span>,
 <span class="contact-name">Ilari Liusvaara</span>,
-<span class="contact-name">Danny Niu</span>,
+<span class="contact-name">Neil Madden</span>,
+<span class="contact-name">Natanael</span>,
+<span class="contact-name">Christopher Patton</span>,
+<span class="contact-name">Yolan Romailler</span>,
 <span class="contact-name">Jim Schaad</span>,
 <span class="contact-name">Ruggero Susella</span>,
-<span class="contact-name">Daniel J. Bernstein</span>,
-<span class="contact-name">Filippo Valsorda</span>,
-and
-<span class="contact-name">Sönke Jendral</span>
-for their valuable comments and feedback.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+and <span class="contact-name">Filippo Valsorda</span>
+for their valuable comments and feedback.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="authors-addresses">
-<section id="appendix-C">
+<section id="appendix-E">
       <h2 id="name-authors-addresses">
 <a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
       </h2>
@@ -1745,6 +2387,13 @@ for their valuable comments and feedback.<a href="#appendix-B-1" class="pilcrow"
 <div class="email">
 <span>Email:</span>
 <a href="mailto:sini.ruohomaa@ericsson.com" class="email">sini.ruohomaa@ericsson.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Danny Niu</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:dannyniu@hotmail.com" class="email">dannyniu@hotmail.com</a>
 </div>
 </address>
 </section>

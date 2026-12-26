@@ -6,7 +6,8 @@ Crypto Forum                                           J. Preuß Mattsson
 Internet-Draft                                             E. Thormarker
 Updates: 6979, 8032 (if approved)                            S. Ruohomaa
 Intended status: Informational                                  Ericsson
-Expires: 4 September 2025                                   3 March 2025
+Expires: 29 June 2027                                             D. Niu
+                                                        26 December 2026
 
 
                    Hedged ECDSA and EdDSA Signatures
@@ -24,9 +25,8 @@ Abstract
    calculation of the per-message secret number includes both fresh
    randomness and the message.  This document updates RFC 6979 and RFC
    8032 to recommend hedged constructions in deployments where side-
-   channel attacks and fault injection attacks are a concern.  The
-   updates are invisible to the validator of the signature and
-   compatible with existing ECDSA and EdDSA validators.
+   channel attacks and fault injection attacks are a concern.  Signature
+   verification is unchanged.
 
 About This Document
 
@@ -61,11 +61,11 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 4 September 2025.
+   This Internet-Draft will expire on 29 June 2027.
 
 Copyright Notice
 
-   Copyright (c) 2025 IETF Trust and the persons identified as the
+   Copyright (c) 2026 IETF Trust and the persons identified as the
    document authors.  All rights reserved.
 
    This document is subject to BCP 78 and the IETF Trust's Legal
@@ -77,21 +77,57 @@ Copyright Notice
 Table of Contents
 
    1.  Introduction
+     1.1.  Randomized and Deterministic Signatures
+     1.2.  Attacks on Deterministic Signatures
+     1.3.  Hedged Signatures
    2.  Conventions Used in This Document
    3.  Hedged EdDSA
    4.  Hedged ECDSA
-   5.  Security Considerations
-   6.  Test Vectors
-     6.1.  Hedged Ed25519
-     6.2.  Hedged ECDSA with P-256 and SHA-256
-   7.  References
-     7.1.  Normative References
-     7.2.  Informative References
+     4.1.  ECDSA with SHAKE and KMAC
+     4.2.  HMAC with Another Hash Function
+   5.  Derandomized Signing Interface
+   6.  Algorithm Names and Identifiers
+   7.  Security Considerations
+     7.1.  Randomness and Reuse of Z
+     7.2.  Security Properties
+     7.3.  Side-Channel and Fault Injection Attacks
+     7.4.  Key Reuse
+   8.  IANA Considerations
+   9.  References
+     9.1.  Normative References
+     9.2.  Informative References
+   Appendix A.  Test Vectors
+     A.1.  Hedged EdDSA
+       A.1.1.  Hedged Ed25519
+       A.1.2.  Hedged Ed25519ctx
+       A.1.3.  Hedged Ed25519ph
+       A.1.4.  Hedged Ed448
+       A.1.5.  Hedged Ed448ph
+     A.2.  Hedged ECDSA
+       A.2.1.  P-256 with SHA-256
+       A.2.2.  P-384 with SHA-384
+       A.2.3.  P-521 with SHA-512
+       A.2.4.  P-256 with SHAKE128 and KMAC128
+       A.2.5.  P-384 with SHAKE256 and KMAC256
+       A.2.6.  P-521 with SHAKE256 and KMAC256
+   Appendix B.  Implementation Status
    Change log
    Acknowledgments
    Authors' Addresses
 
 1.  Introduction
+
+   This document updates [RFC6979] and [RFC8032] to recommend hedged
+   constructions in deployments where side-channel and fault injection
+   attacks are a concern.  Produced signatures remain fully compatible
+   with unmodified ECDSA and EdDSA verifiers and existing key pairs can
+   continue to be used.  For new deployments with these concerns, it is
+   RECOMMENDED to use Hedged EdDSA as specified in Section 3 rather than
+   ECDSA.  As the precise use of random bytes is specified,
+   implementations can be tested against the test vectors in Appendix A
+   using the derandomized interface in Section 5.
+
+1.1.  Randomized and Deterministic Signatures
 
    In Elliptic-Curve Cryptography (ECC) signature algorithms, the per-
    message secret number has traditionally been generated from a random
@@ -108,53 +144,53 @@ Table of Contents
    have a high-quality RNG on board, which makes it significantly easier
    and faster to use the RNG instead of doing a hash computation.
 
-   In deterministic ECC signatures schemes such as Deterministic
-   Elliptic Curve Digital Signature Algorithm (ECDSA)
-   [RFC6979][FIPS-186-5] and Edwards-curve Digital Signature Algorithm
-   (EdDSA) [RFC8032], the per-message secret number is instead generated
-   in a fully deterministic way as a function of the message and the
-   private key.  Except for key generation, the security of such
-   deterministic signatures does not rely on a source of high-quality
-   randomness.  This makes verification of implementations easier.  As
-   they are presumed to be safer, deterministic signatures have gained
-   popularity and are referenced and recommended by a large number of
-   recent RFCs [RFC8037] [RFC8080] [RFC8225] [RFC8387] [RFC8410]
-   [RFC8411] [RFC8419] [RFC8420] [RFC8422] [RFC8446] [RFC8463] [RFC8550]
-   [RFC8591] [RFC8608] [RFC8624] [RFC9053].
+   In deterministic ECC signature schemes such as Deterministic Elliptic
+   Curve Digital Signature Algorithm (ECDSA) [RFC6979] [FIPS-186-5] and
+   Edwards-curve Digital Signature Algorithm (EdDSA) [RFC8032]
+   [FIPS-186-5], the per-message secret number is instead generated in a
+   fully deterministic way as a function of the message and the private
+   key.  Except for key generation, the security of such deterministic
+   signatures does not rely on a source of high-quality randomness.
+   This makes verification of implementations easier.  As they are
+   presumed to be safer, deterministic signatures have gained popularity
+   and are referenced and recommended by a large number of RFCs, for
+   example [RFC8410], [RFC9053], and [RFC9846].
+
+1.2.  Attacks on Deterministic Signatures
 
    Side-channel attacks are potential attack vectors for implementations
-   of cryptographic algorithms.  Side-Channel attacks can in general be
+   of cryptographic algorithms.  Side-channel attacks can in general be
    classified along three orthogonal axes: passive vs. active, physical
-   vs. logical, and local vs. remote [SideChannel].  It has been
-   demonstrated how side-channel attacks such as power analysis
-   [BCPST14] and timing attacks [Minerva19] [TPM-Fail19] allow for
-   practical recovery of the private key in some existing
+   vs. logical, and local vs. remote [SideChannel].  Power analysis has
+   been shown to recover the scalar used in an elliptic curve scalar
+   multiplication [BCPST14], and timing attacks [Minerva19] [TPM-Fail19]
+   have allowed practical recovery of the private key in some existing
    implementations of randomized ECDSA.  [BSI] summarizes minimum
    requirements for evaluating side-channel attacks of elliptic curve
-   implementations and writes that deterministic ECDSA and EdDSA
-   requires extra care.  The deterministic ECDSA specification [RFC6979]
-   notes that the deterministic generation of per-message secret numbers
-   may be useful to an attacker in some forms of side-channel attacks
-   and as stated in [Minerva19], deterministic signatures like [RFC6979]
-   and [RFC8032] might help an attacker to reduce the noise in the side-
-   channel when the same message it signed multiple times.  Recent
-   research [SH16] [BP16] [RP17] [ABFJLM17] [SBBDS17] [PSSLR17] [SB18]
-   [WPB19] [AOTZ19] [FG19] have theoretically and experimentally
-   analyzed the resistance of deterministic ECC signature algorithms
-   against side-channel and fault injection attacks.  The conclusions
-   are that deterministic signature algorithms have theoretical
-   weaknesses against certain instances of these types of attacks and
-   that the attacks are practically feasibly in some environments.
-   These types of attacks may be of particular concern for hardware
-   implementations such as embedded IoT devices and smartcards where the
-   adversary can be assumed to have access to the device to induce
-   faults and measure its side-channels such as timing information,
-   power consumption, electromagnetic leaks, or sound with low signal-
-   to-noise ratio.  A good summary of fault attacks in given by [Cao20].
-   See also the discussions and references in [Comments-186-5].
+   implementations and writes that deterministic ECDSA and EdDSA require
+   extra care.  The deterministic ECDSA specification [RFC6979] notes
+   that the deterministic generation of per-message secret numbers may
+   be useful to an attacker in some forms of side-channel attacks and as
+   stated in [Minerva19], deterministic signatures like [RFC6979] and
+   [RFC8032] might help an attacker to reduce the noise in the side-
+   channel when the same message is signed multiple times.  Research
+   [SH16] [BP16] [RP17] [ABFJLM17] [SBBDS17] [PSSLR17] [SB18] [WPB19]
+   [AOTZ19] [FG19] has theoretically and experimentally analyzed the
+   resistance of deterministic ECC signature algorithms against side-
+   channel and fault injection attacks.  The conclusions are that
+   deterministic signature algorithms have theoretical weaknesses
+   against certain instances of these types of attacks and that the
+   attacks are practically feasible in some environments.  These types
+   of attacks may be of particular concern for hardware implementations
+   such as embedded IoT devices and smartcards where the adversary can
+   be assumed to have access to the device to induce faults and measure
+   its side-channels such as timing information, power consumption,
+   electromagnetic leaks, or sound with low signal-to-noise ratio.  A
+   good summary of fault attacks is given by [Cao20].  See also the
+   discussions and references in [Comments-186-5].
 
    Fault attacks may also be possible without physical access to the
-   device.  RowHammer [RowHammer14] showed how an attacker to induce
+   device.  RowHammer [RowHammer14] showed how an attacker can induce
    DRAM bit-flips in memory areas the attacker should not have access
    to.  Plundervolt [Plundervolt19] showed how an attacker with root
    access can use frequency and voltage scaling interfaces to induce
@@ -164,7 +200,7 @@ Table of Contents
    IKEv2 that add a random number to the message to be signed mitigate
    some types of attacks [PSSLR17].
 
-   Government agencies are clearly concerned about these attacks.  In
+   Government agencies have published warnings about these attacks.  In
    [Notice-186-5] and [FIPS-186-5], NIST warns about side-channel and
    fault injection attacks, but states that deterministic ECDSA may be
    desirable for devices that lack good randomness.  The quantum-
@@ -172,11 +208,13 @@ Table of Contents
    by default.  BSI has published [BSI] and researchers from BSI have
    co-authored two research papers [ABFJLM17] [PSSLR17] on attacks on
    deterministic signatures.  For many industries it is important to be
-   compliant with both RFCs and government publications, alignment
-   between IETF, NIST, and BSI recommendations would be preferable.
+   compliant with both RFCs and government publications.
 
-   Note that deriving per-message secret number deterministically, is
-   also insecure in a multi-party signature setting [RFC9591].
+   Note that the deterministic derivation of the per-message secret
+   number is not secure in multi-party signature protocols such as FROST
+   [RFC9591].
+
+1.3.  Hedged Signatures
 
    One countermeasure to entropy failures, side-channel attacks, and
    fault injection attacks recommended by [Langley13] [RP17] [ABFJLM17]
@@ -189,27 +227,21 @@ Table of Contents
    protects against key compromise due to weak random number generation,
    but still effectively prevents many side-channel and fault injection
    attacks that exploit determinism.  Hedged constructions require minor
-   changes to the implementation and does not increase the number of
-   elliptic curve point multiplications and is therefore suitable for
-   constrained IoT.  Section 3.6 of [RFC6979] describes a variant of
-   deterministic ECDSA that adds non-repeating additional data k' to the
-   per-message secret number generation.  Adding randomness to EdDSA is
-   not compliant with [RFC8032].  [Kampanakis16] describes an
-   alternative [FIPS-186-5] compliant approach where message specific
-   pseudo-random information is used as an additional input to the
-   random number generation to create per-message secret number.
-   [Bernstein14] states that generation of the per-message secret number
-   from a subset of a random string, a secret key, the message, and a
-   message counter is common in DSA/ECDSA implementations.
+   changes to the implementation, do not increase the number of elliptic
+   curve point multiplications, and are therefore suitable for
+   constrained IoT.
 
-   This document updates [RFC6979] and [RFC8032] to recommend hedged
-   constructions in deployments where side-channel and fault injection
-   attacks are a concern.  The updates are invisible to the validator of
-   the signature.  Produced signatures remain fully compatible with
-   unmodified ECDSA and EdDSA verifiers and existing key pairs can
-   continue to be used.  As the precise use of random bytes is
-   specified, test vectors can still be produced, see Section 6, and
-   implementations can be tested against them.
+   For ECDSA, Section 3.6 of [RFC6979] describes a variant of
+   deterministic ECDSA that adds non-repeating additional data k' to the
+   per-message secret number generation.  [Kampanakis16] describes an
+   alternative approach for ECDSA, compliant with FIPS 186, where
+   message specific pseudo-random information is used as an additional
+   input to the random number generation to create the per-message
+   secret number.  [Bernstein14] states that generation of the per-
+   message secret number from a subset of a random string, a secret key,
+   the message, and a message counter is common in DSA/ECDSA
+   implementations.  For EdDSA, adding randomness to the per-message
+   secret number is not compliant with [RFC8032].
 
 2.  Conventions Used in This Document
 
@@ -221,17 +253,15 @@ Table of Contents
 
 3.  Hedged EdDSA
 
-   This document updates RFC 8032 (EdDSA) to recommend hedged variants
-   of EdDSA for deployments where side-channel attacks and fault
-   injection attacks are a concern, the variants are called hedged
-   EdDSA.  The updates are invisible to the validator of the signature
-   and compatible with existing EdDSA validators.
+   This document updates RFC 8032 (EdDSA) with hedged variants of EdDSA.
+   These variants are called Hedged EdDSA.  The signatures are
+   compatible with existing EdDSA verifiers.
 
-   Update to RFC 8032:
+   Update to RFC 8032: In deployments where side-channel and fault
+   injection attacks are a concern, the following steps are RECOMMENDED.
 
-   For Ed25519ph, Ed25519ctx, and Ed25519: In deployments where side-
-   channel and fault injection attacks are a concern, the following step
-   is RECOMMENDED instead of step (2) in Section 5.1.6 of [RFC8032]:
+   For Ed25519ph, Ed25519ctx, and Ed25519, the following step replaces
+   step (2) in Section 5.1.6 of [RFC8032]:
 
    2.  Compute the digest SHA-512(prefix || Z), where Z is 32 octets of
        random data. Let prefix’ denote the leftmost half of the digest.
@@ -239,48 +269,46 @@ Table of Contents
        message to be signed.  Interpret the 64-octet digest as a
        little-endian integer r.
 
-   For Ed448ph and Ed448: In deployments where side-channel and fault
-   injection attacks are a concern, the following step is RECOMMENDED
-   instead of step (2) in Section 5.2.6 of [RFC8032]:
+   For Ed448ph and Ed448, the following step replaces step (2) in
+   Section 5.2.6 of [RFC8032]:
 
-  2.  Compute the digest SHAKE256(prefix || Z, 114), where Z is 57
-      octets of random data. Let prefix’ denote the leftmost half of
-      the digest. Compute SHAKE256(dom4(F, C) || prefix’ || PH(M), 114),
-      where M is the message to be signed,  F is 1 for Ed448ph, 0 for
-      Ed448, and C is the context to use. Interpret the 114-octet digest
-      as a little-endian integer r.
+   2.  Compute the digest SHAKE256(prefix || Z, 114), where Z is 57
+       octets of random data. Let prefix’ denote the leftmost half of
+       the digest. Compute SHAKE256(dom4(F, C) || prefix’ || PH(M),
+       114), where M is the message to be signed, F is 1 for Ed448ph, 0
+       for Ed448, and C is the context to use. Interpret the 114-octet
+       digest as a little-endian integer r.
 
 4.  Hedged ECDSA
 
-   This document updates RFC 6979 (deterministic ECDSA) to recommend a
-   hedged variant of ECDSA for deployments where side-channel attacks
-   and fault injection attacks are a concern, the variant is called
-   hedged ECDSA.  The updates are invisible to the validator of the
-   signature and compatible with existing ECDSA validators.
+   This document updates RFC 6979 (deterministic ECDSA) with a hedged
+   variant of ECDSA.  This variant is called Hedged ECDSA.  The
+   signatures are compatible with existing ECDSA verifiers.
 
    Update to RFC 6979: In ECDSA deployments where side-channel and fault
    injection attacks are a concern, the following steps are RECOMMENDED
    instead of steps (d) and (f) in Section 3.2 of [RFC6979]:
 
-d.  Set:
+   d.  Set:
 
-       K = HMAC_K(V || 0x00 || Z || 000... || int2octets(x) || 000...
-       || bits2octets(h1))
+          K = HMAC_K(V || 0x00 || Z || 000... || int2octets(x) || 000...
+          || bits2octets(h1))
 
-    where '||' denotes concatenation.  In other words, we compute
-    HMAC with key K, over the concatenation of the following, in
-    order: the current value of V, a sequence of eight bits of value
-    0, random data Z (of the same length as int2octets(x)), a
-    sequence of zero bits 000..., the encoding of the (EC)DSA private
-    key x, a sequence of zero bits 000..., and the hashed message
-    (possibly truncated and extended as specified by the bits2octets
-    transform).  The non-negative number of zeroes 000... is chosen
-    so that the length of (V || 0x00 || Z || 000...) and
-    (int2octets(x) || 000...) are the smallest possible multiples
-    of the block size of the hash function. The HMAC result is the
-    new value of K.  Note that the private key x is in the [1, q-1]
-    range, hence a proper input for int2octets, yielding rlen bits of
-    output, i.e., an integral number of octets (rlen is a multiple of 8).
+       where '||' denotes concatenation.  In other words, we compute
+       HMAC with key K, over the concatenation of the following, in
+       order: the current value of V, a sequence of eight bits of value
+       0, random data Z (of the same length as int2octets(x)), a
+       sequence of zero bits 000..., the encoding of the (EC)DSA private
+       key x, a sequence of zero bits 000..., and the hashed message
+       (possibly truncated and extended as specified by the bits2octets
+       transform).  The non-negative number of zeroes 000... is chosen
+       so that the length of (V || 0x00 || Z || 000...) and
+       (int2octets(x) || 000...) are the smallest possible multiples
+       of the block size of the hash function. The HMAC result is the
+       new value of K.  Note that the private key x is in the [1, q-1]
+       range, hence a proper input for int2octets, yielding rlen bits
+       of output, i.e., an integral number of octets (rlen is a
+       multiple of 8).
 
    f.  Set:
 
@@ -288,7 +316,7 @@ d.  Set:
           || bits2octets(h1))
 
        Note that the "internal octet" is 0x01 this time. The string
-       (Z || 000... || int2octets(x) || 000.. || bits2octets(h1)),
+       (Z || 000... || int2octets(x) || 000... || bits2octets(h1)),
        called provided_data in HMAC_DRBG, is the same as in step (d).
 
    The construction in [RFC6979] can be seen as using HMAC_DRBG
@@ -299,61 +327,175 @@ d.  Set:
    in Section 8.6.7 of [SP800-90Ar1]).  The concatenation 000... ||
    int2octets(x) || 000... || bits2octets(h1) can be seen as the
    personalization_string.  See Section 3.3 of [RFC6979] for the other
-   parameters.
+   parameters.  This describes how the inputs correspond to those of
+   HMAC_DRBG and does not imply that Z meets the entropy requirements in
+   [SP800-90Ar1].
 
-   When ECDSA is used with SHAKE [SHA3] the HMAC construction in
-   Section 3.2 of [RFC6979] MAY be used but it is RECOMMENDED to use the
-   more efficient KMAC construction [KMAC] with output length hlen = 8 ·
-   ceil(qlen / 8), where qlen is the binary length of the order of the
-   base point of the elliptic curve [RFC6979] and ceil(x) is the ceiling
-   function mapping x to the least integer greater than or equal to x.
+4.1.  ECDSA with SHAKE and KMAC
+
+   When ECDSA is used with SHAKE [SHA3], it is RECOMMENDED to use the
+   KMAC construction [KMAC] with output length maclen = 8 · ⌈qlen / 8⌉,
+   in bits, where qlen is the length in bits of the order of the base
+   point of the elliptic curve [RFC6979] and ⌈x⌉ is the smallest integer
+   greater than or equal to x.
+
    When ECDSA is used with SHAKE128, it is RECOMMENDED to replace
-   HMAC(K, M) in Section 3.2 of [RFC6979] with KMAC128(K, M, hlen, "").
-   When ECDSA is used with SHAKE256, it is RECOMMENDED to replace
-   HMAC(K, M) in Section 3.2 of [RFC6979] with KMAC256(K, M, hlen, "").
+   HMAC(K, M) in Section 3.2 of [RFC6979] with KMAC128(K, M, maclen,
+   "").  When ECDSA is used with SHAKE256, it is RECOMMENDED to replace
+   HMAC(K, M) in Section 3.2 of [RFC6979] with KMAC256(K, M, maclen,
+   "").  K and V are then maclen / 8 octets long, and the block size
+   used for the zero padding in steps (d) and (f) is the rate of KMAC,
+   i.e., 168 octets for KMAC128 and 136 octets for KMAC256.
+
    [RFC8692] and [FIPS-186-5] define the use of SHAKE128 with an output
-   length of 256 bits and SHAKE256 with an output length or 512 bits.
+   length of 256 bits and SHAKE256 with an output length of 512 bits.
 
-   In new deployments, where side-channel and fault injection attacks
-   are a concern, Hedged EdDSA as specified in Section 3 is RECOMMENDED.
+4.2.  HMAC with Another Hash Function
 
-5.  Security Considerations
+   Some signing interfaces take the hash value h1 as input and do not
+   know which hash function was used to compute it.  As described in
+   Section 3.6 of [RFC6979], HMAC MAY then be used with another hash
+   function than the one used to process the message.  This also applies
+   when the message is processed with SHAKE and KMAC is not used, in
+   which case HMAC is used with a hash function such as SHA-512.  The
+   hash function used in HMAC determines the lengths of K and V and the
+   block size used for the zero padding.  The security is limited by the
+   weaker of the two hash functions.
+
+5.  Derandomized Signing Interface
+
+   Known-answer testing requires deterministic functions.  As in ML-DSA
+   [FIPS-204], the specification is therefore divided into two
+   functions: Sign, which is used by applications and generates Z, and
+   the derandomized function Sign_internal, which takes Z as an explicit
+   input:
+
+   Sign(sk, M):
+   1.  Generate Z as zlen octets of random data. Return an error if the
+       random number generation fails.
+   2.  Return Sign_internal(sk, M, Z).
+
+   Sign_internal(sk, M, Z):
+   1.  Return the signature of M under the private key sk, calculated
+       as specified for Hedged EdDSA or Hedged ECDSA with the given
+       value of Z.
+
+   Hedged EdDSA is specified in Section 3 and Hedged ECDSA in Section 4.
+
+   Any other inputs, such as the context C, are inputs to both
+   functions.  The length of Z is:
+
+            +================================+===============+
+            | Algorithm                      | zlen (octets) |
+            +================================+===============+
+            | Ed25519, Ed25519ctx, Ed25519ph | 32            |
+            +--------------------------------+---------------+
+            | Ed448, Ed448ph                 | 57            |
+            +--------------------------------+---------------+
+            | ECDSA                          | ⌈qlen / 8⌉    |
+            +--------------------------------+---------------+
+
+                           Table 1: Length of Z
+
+   For EdDSA, Z has the same length as prefix, and for ECDSA, Z has the
+   same length as int2octets(x).  Z MUST be generated by a
+   cryptographically secure method and MUST be kept secret.
+
+   Sign_internal can be tested with the test vectors in Appendix A.
+   Other than for testing, Sign_internal SHOULD NOT be exposed to
+   applications.
+
+6.  Algorithm Names and Identifiers
+
+   The hedged variants only change how the signer generates the per-
+   message secret number.  Key pairs, signature formats, and
+   verification are unchanged.  Hedged ECDSA and Hedged EdDSA therefore
+   use the same algorithm identifiers as ECDSA and EdDSA, no new
+   identifiers are defined, and protocols that refer to [RFC6979] or
+   [RFC8032] do not need to be changed.  When there is a need to
+   describe the behavior of a signer, terms such as "Hedged ECDSA",
+   "Hedged EdDSA", and "Hedged Ed448" can be used.
+
+   Some protocols rely on the signer always producing the same signature
+   for the same message, for example to prevent tracking in Certificate
+   Transparency [RFC9162] or to derive keys from signatures.  Hedged
+   signing cannot be used in this way, and this document does not change
+   the requirements of those protocols.  Note that a verifier cannot
+   enforce this property for deterministic ECDSA or EdDSA either, as
+   anyone in possession of the private key can create many valid
+   signatures of the same message.  Protocols that need a unique and
+   verifiable output can use a verifiable random function [RFC9381].
+
+7.  Security Considerations
+
+7.1.  Randomness and Reuse of Z
 
    The constructions in this document follow the high-level approach in
-   [XEdDSA] to calculate the per-message secret number from the hash of
-   the private key and the message, but add additional randomness into
-   the calculation for greater resilience.  This does not re-introduce
-   the strong security requirement of randomness needed by randomized
-   ECDSA [FIPS-186-5].  The randomness of Z need not be perfect but
-   SHALL be generated by a cryptographically secure method and SHALL be
-   secret.  Even if the same random number Z is used to sign two
-   different messages, the security will be the same as deterministic
-   ECDSA and EdDSA and an attacker will not be able to compromise the
+   [XEdDSA] of calculating the per-message secret number from secret key
+   material, the message, and fresh randomness, but derive it in a
+   different way.  This does not re-introduce the strong security
+   requirement of randomness needed by randomized ECDSA [FIPS-186-5].
+   The randomness of Z need not be perfect, but Z is required to be
+   generated by a cryptographically secure method and to be kept secret,
+   see Section 5.  Even if the same random number Z is used to sign two
+   different messages, the per-message secret numbers still depend on
+   the private key and the message, as in deterministic ECDSA and EdDSA.
+   Reusing Z therefore does not allow an attacker to compromise the
    private key with algebraic means as in fully randomized ECDSA
-   [FIPS-186-5].  With the construction specified in this document, two
-   signatures over two equal messages are different which prevents
-   information leakage in use cases where signatures but not messages
-   are public.
+   [FIPS-186-5].  If Z is constant, signing is deterministic again and
+   the protection against attacks that exploit determinism is lost.
 
-   The construction in this document aims to mitigate fault injection
+7.2.  Security Properties
+
+   EdDSA as specified in [RFC8032] provides strong unforgeability under
+   chosen message attacks (SUF-CMA) [BCJZ21].  This depends on the
+   verification checks in [RFC8032], which are not changed by this
+   document, see Section 8.4 of [RFC8032].  Note that many
+   implementations of Ed25519 are not compliant with [RFC8032] and do
+   not provide SUF-CMA [CGN20].
+
+   ECDSA is intended to provide existential unforgeability under chosen
+   message attacks (EUF-CMA) but not SUF-CMA, as (r, -s mod q) is also a
+   valid signature when (r, s) is.  Countermeasures against this
+   malleability, such as only accepting signatures where s is at most
+   q/2 [BIP146], can continue to be used, but are not compliant with
+   [FIPS-186-5].
+
+   Some beyond unforgeability features (BUFF) [CDFFJ21], such as
+   message-bound signatures (MBS) and malicious-strong universal
+   exclusive ownership (M-S-UEO), only depend on verification, which is
+   not changed by this document.  EdDSA provides MBS, and M-S-UEO when
+   small order elements are rejected [BCJZ21].  This is not required by
+   [RFC8032] and is only done by some libraries [CGN20].  ECDSA provides
+   neither MBS nor M-S-UEO.
+
+7.3.  Side-Channel and Fault Injection Attacks
+
+   The constructions in this document aim to mitigate fault injection
    attacks that leverage determinism in deterministic ECDSA and EdDSA
    signatures (see e.g., [ABFJLM17]), by randomizing nonce generation.
    Fault injection attacks that achieve instruction skipping as in e.g.,
-   Section 3.4 of [ABFJLM17] are not necessarily stopped.  It seems to
-   be possible to, at the same time, also mitigate attacks that use
-   first order differential power analysis (DPA) against the hash
-   computation of deterministic nonces in EdDSA and ECDSA (see e.g.,
-   [ABFJLM17][SBBDS17]).  The Hedged EdDSA construction mitigates the
-   referenced first order DPA attacks by mixing prefix with Z before
-   mixing it with any public variable data (message or context).
-   Similarly, the Hedged ECDSA construction mixes x with a state
-   randomized by Z before mixing it with public variable data (h1).  The
-   random bytes Z are re-used in step (d) and (f) of Hedged ECDSA to
-   align with HMAC_DRBG.  This may make certain DPA attacks easier than
-   if randomness had been sampled fresh for each respective step.  Note
-   however that V is updated between the steps and that the secret key x
-   is processed in a new input block of the hash function after
-   processing V and Z in each respective step.
+   Section 3.4 of [ABFJLM17] are not necessarily stopped.  The
+   constructions also aim to mitigate attacks that use first order
+   differential power analysis (DPA) against the hash computation of
+   deterministic nonces in EdDSA and ECDSA (see e.g., [ABFJLM17]
+   [SBBDS17]).  The Hedged EdDSA construction mitigates the referenced
+   first order DPA attacks by mixing prefix with Z before mixing it with
+   any public variable data (message or context).  Similarly, the Hedged
+   ECDSA construction mixes x with a state randomized by Z before mixing
+   it with public variable data (h1).  The random bytes Z are re-used in
+   steps (d) and (f) of Hedged ECDSA to align with HMAC_DRBG.  This may
+   make certain DPA attacks easier than if randomness had been sampled
+   fresh for each respective step.  Note however that V is updated
+   between the steps and that the secret key x is processed in a new
+   input block of the hash function after processing V and Z in each
+   respective step.
+
+   Implementations need to follow best practices on how to protect
+   against all side-channel attacks, not just attacks that exploit
+   determinism, see for example [BSI].
+
+7.4.  Key Reuse
 
    A key pair MAY be reused between implementations of the hedged
    constructions in this document and the non-hedged original
@@ -361,38 +503,20 @@ d.  Set:
    EdDSA construction in this document randomizes prefix in an
    intermediate step and preserves the domain separation between the
    different variants of EdDSA (see Section 8.6 of [RFC8032]).  The
-   Hedged ECDSA construction has a different HMAC input length in step
-   (d) (and (f)) of Section 4 than the original construction in
+   Hedged ECDSA construction has a different HMAC input length in steps
+   (d) and (f) of Section 4 than the original construction in
    Section 3.2 of [RFC6979].  It is therefore impossible for an attacker
    to manipulate the parameters to the nonce generation process (between
-   the different constructions) such that the HMAC input in step (d) and
-   (f) becomes identical for two distinct messages.
+   the different constructions) such that the HMAC input in steps (d)
+   and (f) becomes identical for two distinct messages.
 
-   Implementations need to follow best practices on how to protect
-   against all side-channel attacks, not just attacks that exploit
-   determinism, see for example [BSI].
+8.  IANA Considerations
 
-6.  Test Vectors
+   This document has no IANA actions.
 
-   TODO
+9.  References
 
-6.1.  Hedged Ed25519
-
-       MESSAGE = { }
-    SECRET KEY = { }
-   RANDOM DATA = { }
-     SIGNATURE = { }
-
-6.2.  Hedged ECDSA with P-256 and SHA-256
-
-       MESSAGE = { }
-    SECRET KEY = { }
-   RANDOM DATA = { }
-     SIGNATURE = { }
-
-7.  References
-
-7.1.  Normative References
+9.1.  Normative References
 
    [FIPS-186-5]
               National Institute of Standards and Technology (NIST),
@@ -402,7 +526,7 @@ d.  Set:
    [KMAC]     National Institute of Standards and Technology (NIST),
               "SHA-3 Derived Functions: cSHAKE, KMAC, TupleHash and
               ParallelHash", NIST SP 800-185 , December 2016,
-              <http://nvlpubs.nist.gov/nistpubs/SpecialPublications/
+              <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/
               NIST.SP.800-185.pdf>.
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
@@ -444,7 +568,7 @@ d.  Set:
               <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/
               NIST.SP.800-90Ar1.pdf>.
 
-7.2.  Informative References
+9.2.  Informative References
 
    [ABFJLM17] Ambrose, C., Bos, J., Fay, B., Joye, M., Lochter, M., and
               B. Murray, "Differential Attacks on Deterministic
@@ -452,9 +576,14 @@ d.  Set:
               <https://eprint.iacr.org/2017/975>.
 
    [AOTZ19]   Aranha, D., Orlandi, C., Takahashi, A., and G. Zaverucha,
-              "Security of Hedged Fiat-Shamir Signatures under Fault
+              "Security of Hedged Fiat–Shamir Signatures under Fault
               Attacks", September 2019,
               <https://eprint.iacr.org/2019/956>.
+
+   [BCJZ21]   Brendel, J., Cremers, C., Jackson, D., and M. Zhao, "The
+              Provable Security of Ed25519: Theory and Practice",
+              IEEE Symposium on Security and Privacy (S&P), May 2021,
+              <https://eprint.iacr.org/2020/823>.
 
    [BCPST14]  Batina, L., Chmielewski, L., Papachristodoulou, L.,
               Schwabe, P., and M. Tunstall, "Online Template Attacks",
@@ -470,6 +599,11 @@ d.  Set:
               Bernstein, D., "Why EdDSA held up better than ECDSA
               against Minerva", October 2019,
               <https://blog.cr.yp.to/20191024-eddsa.html>.
+
+   [BIP146]   Lau, J. and P. Wuille, "Dealing with signature encoding
+              malleability", Bitcoin Improvement Proposal 146, August
+              2016, <https://github.com/bitcoin/bips/blob/master/bip-
+              0146.mediawiki>.
 
    [BP16]     Barenghi, A. and G. Pelosi, "A Note on Fault Attacks
               Against Deterministic Signature Schemes (Short Paper)",
@@ -489,20 +623,40 @@ d.  Set:
               Deterministic Signature Schemes of ECDSA and EdDSA", June
               2020, <https://eprint.iacr.org/2020/803>.
 
+   [CDFFJ21]  Cremers, C., Düzlü, S., Fiedler, R., Fischlin, M., and C.
+              Janson, "BUFFing signature schemes beyond unforgeability
+              and the case of post-quantum signatures", IEEE Symposium
+              on Security and Privacy (S&P), May 2021,
+              <https://eprint.iacr.org/2020/1525>.
+
+   [CGN20]    Chalkias, K., Garillot, F., and V. Nikolaenko, "Taming the
+              many EdDSAs", Security Standardisation Research
+              (SSR) 2020, December 2020,
+              <https://eprint.iacr.org/2020/1244>.
+
    [Comments-186-5]
               "Public Comments Received on Draft FIPS 186-5: Digital
               Signature Standards (DSS)", March 2021,
               <https://csrc.nist.gov/CSRC/media/Publications/fips/186/5/
               draft/documents/fips-186-5-draft-comments-received.pdf>.
 
+   [corecrypto]
+              Apple Inc., "corecrypto", n.d.,
+              <https://github.com/apple/corecrypto>.
+
    [FG19]     Fischlin, M. and F. Günther, "Modeling Memory Faults in
               Signature and Encryption Schemes", September 2019,
               <https://eprint.iacr.org/2019/1053>.
 
    [FIPS-204] National Institute of Standards and Technology (NIST),
-              "Module-Lattice-Based Digital Signature Standard", FIPS
-              204 , August 2023,
-              <https://csrc.nist.gov/pubs/fips/204/ipd>.
+              "Module-Lattice-Based Digital Signature Standard", NIST
+              FIPS PUB 204 , August 2024,
+              <https://doi.org/10.6028/NIST.FIPS.204>.
+
+   [Go-ECDSA] The Go Authors, "The Go Programming Language, package
+              crypto/internal/fips140/ecdsa", n.d.,
+              <https://github.com/golang/go/tree/master/src/crypto/
+              internal/fips140/ecdsa>.
 
    [Kampanakis16]
               Kampanakis, P., "FIPS and Deterministic ECDSA: Achieving
@@ -523,10 +677,26 @@ d.  Set:
               "The Sodium library", n.d.,
               <https://github.com/jedisct1/libsodium>.
 
+   [Mattsson-04]
+              Preuß Mattsson, J., Thormarker, E., and S. Ruohomaa,
+              "Deterministic ECDSA and EdDSA Signatures with Additional
+              Randomness", Internet-Draft, draft-mattsson-cfrg-det-sigs-
+              with-noise-04 , February 2022,
+              <https://datatracker.ietf.org/doc/html/draft-mattsson-
+              cfrg-det-sigs-with-noise-04>.
+
    [Minerva19]
               Centre for Research on Cryptography and Security (CRoCS),
               "Minerva", October 2019,
               <https://minerva.crocs.fi.muni.cz/>.
+
+   [MySuiteA] Niu, D., "MySuiteA, branch 2023-hedged-dss", n.d.,
+              <https://github.com/dannyniu/MySuiteA/tree/2023-hedged-
+              dss>.
+
+   [noble-curves]
+              Miller, P., "noble-curves", n.d.,
+              <https://github.com/paulmillr/noble-curves>.
 
    [Notice-186-5]
               National Institute of Standards and Technology (NIST),
@@ -547,8 +717,9 @@ d.  Set:
 
    [Plundervolt19]
               Murdock, K., Oswald, D., Garcia, F., Van Bulck, J., Gruss,
-              D., and F. Piessens, "How a little bit of undervolting can
-              cause a lot of problems", December 2019,
+              D., and F. Piessens, "Plundervolt: Software-based Fault
+              Injection Attacks against Intel SGX", IEEE Symposium on
+              Security and Privacy 2020 , May 2020,
               <https://plundervolt.com/>.
 
    [PSSLR17]  Poddebniak, D., Somorovsky, J., Schinzel, S., Lochter, M.,
@@ -556,29 +727,10 @@ d.  Set:
               using Fault Attacks", October 2017,
               <https://eprint.iacr.org/2017/1014>.
 
-   [RFC8037]  Liusvaara, I., "CFRG Elliptic Curve Diffie-Hellman (ECDH)
-              and Signatures in JSON Object Signing and Encryption
-              (JOSE)", RFC 8037, DOI 10.17487/RFC8037, January 2017,
-              <https://www.rfc-editor.org/rfc/rfc8037>.
-
-   [RFC8080]  Sury, O. and R. Edmonds, "Edwards-Curve Digital Security
-              Algorithm (EdDSA) for DNSSEC", RFC 8080,
-              DOI 10.17487/RFC8080, February 2017,
-              <https://www.rfc-editor.org/rfc/rfc8080>.
-
-   [RFC8225]  Wendt, C. and J. Peterson, "PASSporT: Personal Assertion
-              Token", RFC 8225, DOI 10.17487/RFC8225, February 2018,
-              <https://www.rfc-editor.org/rfc/rfc8225>.
-
-   [RFC8387]  Sethi, M., Arkko, J., Keranen, A., and H. Back, "Practical
-              Considerations and Implementation Experiences in Securing
-              Smart Object Networks", RFC 8387, DOI 10.17487/RFC8387,
-              May 2018, <https://www.rfc-editor.org/rfc/rfc8387>.
-
-   [RFC8391]  Huelsing, A., Butin, D., Gazdag, S., Rijneveld, J., and A.
-              Mohaisen, "XMSS: eXtended Merkle Signature Scheme",
-              RFC 8391, DOI 10.17487/RFC8391, May 2018,
-              <https://www.rfc-editor.org/rfc/rfc8391>.
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/rfc/rfc7942>.
 
    [RFC8410]  Josefsson, S. and J. Schaad, "Algorithm Identifiers for
               Ed25519, Ed448, X25519, and X448 for Use in the Internet
@@ -586,67 +738,18 @@ d.  Set:
               DOI 10.17487/RFC8410, August 2018,
               <https://www.rfc-editor.org/rfc/rfc8410>.
 
-   [RFC8411]  Schaad, J. and R. Andrews, "IANA Registration for the
-              Cryptographic Algorithm Object Identifier Range",
-              RFC 8411, DOI 10.17487/RFC8411, August 2018,
-              <https://www.rfc-editor.org/rfc/rfc8411>.
-
-   [RFC8419]  Housley, R., "Use of Edwards-Curve Digital Signature
-              Algorithm (EdDSA) Signatures in the Cryptographic Message
-              Syntax (CMS)", RFC 8419, DOI 10.17487/RFC8419, August
-              2018, <https://www.rfc-editor.org/rfc/rfc8419>.
-
-   [RFC8420]  Nir, Y., "Using the Edwards-Curve Digital Signature
-              Algorithm (EdDSA) in the Internet Key Exchange Protocol
-              Version 2 (IKEv2)", RFC 8420, DOI 10.17487/RFC8420, August
-              2018, <https://www.rfc-editor.org/rfc/rfc8420>.
-
-   [RFC8422]  Nir, Y., Josefsson, S., and M. Pegourie-Gonnard, "Elliptic
-              Curve Cryptography (ECC) Cipher Suites for Transport Layer
-              Security (TLS) Versions 1.2 and Earlier", RFC 8422,
-              DOI 10.17487/RFC8422, August 2018,
-              <https://www.rfc-editor.org/rfc/rfc8422>.
-
-   [RFC8446]  Rescorla, E., "The Transport Layer Security (TLS) Protocol
-              Version 1.3", RFC 8446, DOI 10.17487/RFC8446, August 2018,
-              <https://www.rfc-editor.org/rfc/rfc8446>.
-
-   [RFC8463]  Levine, J., "A New Cryptographic Signature Method for
-              DomainKeys Identified Mail (DKIM)", RFC 8463,
-              DOI 10.17487/RFC8463, September 2018,
-              <https://www.rfc-editor.org/rfc/rfc8463>.
-
-   [RFC8550]  Schaad, J., Ramsdell, B., and S. Turner, "Secure/
-              Multipurpose Internet Mail Extensions (S/MIME) Version 4.0
-              Certificate Handling", RFC 8550, DOI 10.17487/RFC8550,
-              April 2019, <https://www.rfc-editor.org/rfc/rfc8550>.
-
-   [RFC8554]  McGrew, D., Curcio, M., and S. Fluhrer, "Leighton-Micali
-              Hash-Based Signatures", RFC 8554, DOI 10.17487/RFC8554,
-              April 2019, <https://www.rfc-editor.org/rfc/rfc8554>.
-
-   [RFC8591]  Campbell, B. and R. Housley, "SIP-Based Messaging with S/
-              MIME", RFC 8591, DOI 10.17487/RFC8591, April 2019,
-              <https://www.rfc-editor.org/rfc/rfc8591>.
-
-   [RFC8608]  Turner, S. and O. Borchert, "BGPsec Algorithms, Key
-              Formats, and Signature Formats", RFC 8608,
-              DOI 10.17487/RFC8608, June 2019,
-              <https://www.rfc-editor.org/rfc/rfc8608>.
-
-   [RFC8624]  Wouters, P. and O. Sury, "Algorithm Implementation
-              Requirements and Usage Guidance for DNSSEC", RFC 8624,
-              DOI 10.17487/RFC8624, June 2019,
-              <https://www.rfc-editor.org/rfc/rfc8624>.
-
-   [RFC8937]  Cremers, C., Garratt, L., Smyshlyaev, S., Sullivan, N.,
-              and C. Wood, "Randomness Improvements for Security
-              Protocols", RFC 8937, DOI 10.17487/RFC8937, October 2020,
-              <https://www.rfc-editor.org/rfc/rfc8937>.
-
    [RFC9053]  Schaad, J., "CBOR Object Signing and Encryption (COSE):
               Initial Algorithms", RFC 9053, DOI 10.17487/RFC9053,
               August 2022, <https://www.rfc-editor.org/rfc/rfc9053>.
+
+   [RFC9162]  Laurie, B., Messeri, E., and R. Stradling, "Certificate
+              Transparency Version 2.0", RFC 9162, DOI 10.17487/RFC9162,
+              December 2021, <https://www.rfc-editor.org/rfc/rfc9162>.
+
+   [RFC9381]  Goldberg, S., Reyzin, L., Papadopoulos, D., and J. Včelák,
+              "Verifiable Random Functions (VRFs)", RFC 9381,
+              DOI 10.17487/RFC9381, August 2023,
+              <https://www.rfc-editor.org/rfc/rfc9381>.
 
    [RFC9591]  Connolly, D., Komlo, C., Goldberg, I., and C. A. Wood,
               "The Flexible Round-Optimized Schnorr Threshold (FROST)
@@ -654,11 +757,15 @@ d.  Set:
               DOI 10.17487/RFC9591, June 2024,
               <https://www.rfc-editor.org/rfc/rfc9591>.
 
+   [RFC9846]  Rescorla, E., "The Transport Layer Security (TLS) Protocol
+              Version 1.3", RFC 9846, DOI 10.17487/RFC9846, July 2026,
+              <https://www.rfc-editor.org/rfc/rfc9846>.
+
    [RowHammer14]
               Kim, Y., Daly, R., Kim, J., Fallin, C., Lee, J., Lee, D.,
-              Wilkerson, C., and K. Mutlu, "Flipping Bits in Memory
-              Without Accessing Them: An Experimental Study of DRAM
-              Disturbance Errors", June 2014,
+              Wilkerson, C., Lai, K., and O. Mutlu, "Flipping Bits in
+              Memory Without Accessing Them: An Experimental Study of
+              DRAM Disturbance Errors", June 2014,
               <https://users.ece.cmu.edu/~yoonguk/papers/kim-
               isca14.pdf>.
 
@@ -666,6 +773,10 @@ d.  Set:
               against the Ed25519 and EdDSA signature schemes",
               September 2017,
               <https://romailler.ch/ddl/10.1109_FDTC.2017.12_eddsa.pdf>.
+
+   [rusty_mill]
+              Rusty-Mill, "rusty_mill, crate rusty_pk", n.d.,
+              <https://github.com/Rusty-Mill/rusty_mill>.
 
    [SB18]     Samwel, N. and L. Batina, "Practical Fault Injection on
               Deterministic Signatures: The Case of EdDSA", April 2018,
@@ -675,10 +786,13 @@ d.  Set:
               Susella, "Breaking Ed25519 in WolfSSL", October 2017,
               <https://eprint.iacr.org/2017/985.pdf>.
 
+   [scytale]  user-serviceable-parts, "scytale", n.d.,
+              <https://github.com/user-serviceable-parts/scytale>.
+
    [SH16]     Seuschek, H., Heyszl, J., and F. De Santis, "A Cautionary
               Note: Side-Channel Leakage Implications of Deterministic
               Signature Schemes", January 2016,
-              <http://www.cs2.deib.polimi.it/
+              <https://www.cs2.deib.polimi.it/
               slides_16/01_Seuschek_Deterministic_Signatures.pdf>.
 
    [SideChannel]
@@ -688,8 +802,8 @@ d.  Set:
               <https://arxiv.org/pdf/1611.03748.pdf>.
 
    [TPM-Fail19]
-              Moghimi, D., Sunar, B., Eisenbarth, T., and N. Heninge,
-              "TPM-FAIL: TPM meets Timing and Lattice Attacks", October
+              Moghimi, D., Sunar, B., Eisenbarth, T., and N. Heninger,
+              "TPM-FAIL: TPM meets Timing and Lattice Attacks", November
               2019, <https://tpm.fail/>.
 
    [WPB19]    Weissbart, L., Picek, S., and L. Batina, "One trace is all
@@ -700,9 +814,372 @@ d.  Set:
               October 2016,
               <https://signal.org/docs/specifications/xeddsa/>.
 
+Appendix A.  Test Vectors
+
+   Each test vector gives the output of Sign_internal (Section 5) for
+   the given Z.  The private keys are from [RFC8032] and Appendix A.2 of
+   [RFC6979], and the message is the ASCII string "sample".  All values
+   are in hexadecimal.
+
+A.1.  Hedged EdDSA
+
+   PREFIX’ is prefix’ in Section 3.  NONCE is r from step (2), reduced
+   modulo the group order L and encoded in little-endian order.
+
+A.1.1.  Hedged Ed25519
+
+    SECRET KEY = 9d61b19deffd5a60ba844af492ec2cc44449c5697b326919
+                 703bac031cae7f60
+    PUBLIC KEY = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325
+                 af021a68f707511a
+       MESSAGE = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f
+       PREFIX’ = 6b051dd0c5b13a37382aafc5ffd7ab7697e92e8455966b6f
+                 a82b290cd3215353
+         NONCE = f561eed442a316b535b41bd460d4bbd1dda74119dff86e45
+                 4c2a1a304b9c330b
+     SIGNATURE = 71805036dbf7e6398424bad0c114923bea0ae7d9e312857a
+                 fcbd8f040f2517895e8d8f46b8e36f2414ca7b6694a9915f
+                 87f3d1a65fc37dd9f25a67d29439f90f
+
+A.1.2.  Hedged Ed25519ctx
+
+    SECRET KEY = 0305334e381af78f141cb666f6199f57bc3495335a256a95
+                 bd2a55bf546663f6
+    PUBLIC KEY = dfc9425e4f968f7f0c29f0259cf5f9aed6851c2bb4ad8bfb
+                 860cfee0ab248292
+       MESSAGE = 73616d706c65
+       CONTEXT = 666f6f
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f
+       PREFIX’ = 00cfc914b70c3af4ed72ff6a93fff6777c556548f2bfe80b
+                 5301cdf90c5fe560
+         NONCE = 8e0ce804d947605dd197a426492838209567a76a703a5001
+                 a8eac4150a01e805
+     SIGNATURE = a2794b8b03f091d00e32706abe2c62c0f1a50f118b4fc299
+                 47a4c568fad827d5879132f3efa9870b4cc40030315a1bb3
+                 b3c2a1d60c1ad6e5094cc452b540060c
+
+A.1.3.  Hedged Ed25519ph
+
+    SECRET KEY = 9d61b19deffd5a60ba844af492ec2cc44449c5697b326919
+                 703bac031cae7f60
+    PUBLIC KEY = d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325
+                 af021a68f707511a
+       MESSAGE = 73616d706c65
+       CONTEXT = (empty)
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f
+       PREFIX’ = 6b051dd0c5b13a37382aafc5ffd7ab7697e92e8455966b6f
+                 a82b290cd3215353
+         NONCE = 17c1693915fc5fb087d7ba474b14447d95d799768788d218
+                 1407fa87a938380e
+     SIGNATURE = 4eb6a5b4b219e9f3fc9af1502a4cc7c6452818298bc624c9
+                 2e27851dae275a280bb53c431bdab82c290bf97ae5fda6f0
+                 4c7efc73fdd35dd9268656f6908c8605
+
+A.1.4.  Hedged Ed448
+
+    SECRET KEY = 6c82a562cb808d10d632be89c8513ebf6c929f34ddfa8c9f
+                 63c9960ef6e348a3528c8a3fcc2f044e39a3fc5b94492f8f
+                 032e7549a20098f95b
+    PUBLIC KEY = 5fd7449b59b461fd2ce787ec616ad46a1da1342485a70e1f
+                 8a0ea75d80e96778edf124769b46c7061bd6783df1e50f6c
+                 d1fa1abeafe8256180
+       MESSAGE = 73616d706c65
+       CONTEXT = (empty)
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+                 303132333435363738
+       PREFIX’ = ecce1213c8dc5cd9ab5ceb10d7e3daf96a9a68913f5350b8
+                 4043ca02ad5cd1fed4d2aad8285a0d1046feb864c3182c8a
+                 00b4146f4a138fd2f7
+         NONCE = 7aca8ff1fef09b16068c39ab7df7a824b6815f238da7b6ab
+                 8c2d6ac02847b1d47157de36362ecfb05ba166c470a2c31c
+                 2c4ddeaed479f70400
+     SIGNATURE = 00cc89cc3f469287d90241541cf9aabe55b36d04a4270916
+                 5561eda6c63e302bc26ca21e9c6e85aba12511ea2f01de2b
+                 5e2ba5c28be96b8900ff6b682406ee40bf833b0afc860664
+                 967cc1f1316e793a211bf427d1eb4722d5a7cf136d693848
+                 ae72a7259860714415abe9d0a2db35e11d00
+
+A.1.5.  Hedged Ed448ph
+
+    SECRET KEY = 6c82a562cb808d10d632be89c8513ebf6c929f34ddfa8c9f
+                 63c9960ef6e348a3528c8a3fcc2f044e39a3fc5b94492f8f
+                 032e7549a20098f95b
+    PUBLIC KEY = 5fd7449b59b461fd2ce787ec616ad46a1da1342485a70e1f
+                 8a0ea75d80e96778edf124769b46c7061bd6783df1e50f6c
+                 d1fa1abeafe8256180
+       MESSAGE = 73616d706c65
+       CONTEXT = (empty)
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+                 303132333435363738
+       PREFIX’ = ecce1213c8dc5cd9ab5ceb10d7e3daf96a9a68913f5350b8
+                 4043ca02ad5cd1fed4d2aad8285a0d1046feb864c3182c8a
+                 00b4146f4a138fd2f7
+         NONCE = d2a508f9986d404819826fc0dbf61a61ed8a0894ba19665f
+                 6eb9018a759cdaa6661c1cb00534d78cd5957bdaa61d4ddf
+                 cac8c46fa3b87f1100
+     SIGNATURE = b9f8e0bdf72bf620da8b63139d5c256af5d918cf75723d8a
+                 a59f6ea00831f1e261716e734f33553c1de1cbc8b1a2530b
+                 18c3389f6a432563800768e271a493a6d1a74af01417c886
+                 ca38de16a858f843df77d04afb474444c4ebd1ac104bffbd
+                 599561453bd67b5843698ee0ef5ffbba0800
+
+A.2.  Hedged ECDSA
+
+   The names x, Ux, Uy, k, r, and s are as in Appendix A.2 of [RFC6979].
+
+A.2.1.  P-256 with SHA-256
+
+             x = c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b12
+                 7b8a622b120f6721
+            Ux = 60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6c
+                 e669622e60f29fb6
+            Uy = 7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f51
+                 77a3c294d4462299
+       message = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f
+             k = c3e57ca528ad55c535bae4c494eba1518bb72ca23222376e
+                 7688db4c1cc15bbc
+             r = 5d5e7971bde52833bd5397914c616e64175e47c0d8329925
+                 d16a3dc72bf7c20f
+             s = 7aec33601649f5a95a193a0f9deb88f65a182a40075bbd1e
+                 9b451b0ee196d97e
+
+A.2.2.  P-384 with SHA-384
+
+             x = 6b9d3dad2e1b8c1c05b19875b6659f4de23c3b667bf297ba
+                 9aa47740787137d896d5724e4c70a825f872c9ea60d2edf5
+            Ux = ec3a4e415b4e19a4568618029f427fa5da9a8bc4ae92e02e
+                 06aae5286b300c64def8f0ea9055866064a254515480bc13
+            Uy = 8015d9b72d7d57244ea8ef9ac0c621896708a59367f9dfb9
+                 f54ca84b3f1c9db1288b231c3ae0d4fe7344fd2533264720
+       message = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+             k = cc3eece8043fd6af478e3885dd6cbf3b21056b3c6ae34fb8
+                 b9cffe8c04421c69164309513f7e6364c4bbe8ad1fc4ffeb
+             r = 78c0bf158a99880ef9d199ee2196158162b1ddd04bfd962c
+                 6dc4315d69daf6f48cb5b7c06eae886bc91cf7d3b6ce8663
+             s = 63d19a3012b9d1fa0abeaed70ca75ba1e7c08e46fd8fd052
+                 8b7e8a1f785b957ae1c8d7b429bd6b4691f9da720dea19f8
+
+A.2.3.  P-521 with SHA-512
+
+             x = 00fad06daa62ba3b25d2fb40133da757205de67f5bb0018f
+                 ee8c86e1b68c7e75caa896eb32f1f47c70855836a6d16fcc
+                 1466f6d8fbec67db89ec0c08b0e996b83538
+            Ux = 01894550d0785932e00eaa23b694f213f8c3121f86dc97a0
+                 4e5a7167db4e5bcd371123d46e45db6b5d5370a7f20fb633
+                 155d38ffa16d2bd761dcac474b9a2f5023a4
+            Uy = 00493101c962cd4d2fddf782285e64584139c2f91b47f87f
+                 f82354d6630f746a28a0db25741b5b34a828008b22acc23f
+                 924faafbd4d33f81ea66956dfeaa2bfdfcf5
+       message = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+                 303132333435363738393a3b3c3d3e3f4041
+             k = 0139aa1526f141c04e8d62f86788c8d57373e08d3898f2b7
+                 895bf8696c8c16a0b795b40287544637b74180a930e35107
+                 620ac4ed5dccc45f94ebec177e584cacfb10
+             r = 019b08516a2cb39286291c3385f1bbb03d86138f35f59fc7
+                 05a2f3a2a58bf47ddad9c426768a9f3e40563bf05906d1a4
+                 091dfc1a85abc172bb2d64cf1198bfff91c4
+             s = 01ceca66bcb5a85f8e10cbd8200e51e2656388fab78075e5
+                 1a3fffbfa02e4bff7c6c89a9e6b4753f13ce1f46a042bedb
+                 8004c11e9b353a46987929d50a0124494bc4
+
+A.2.4.  P-256 with SHAKE128 and KMAC128
+
+             x = c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b12
+                 7b8a622b120f6721
+            Ux = 60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6c
+                 e669622e60f29fb6
+            Uy = 7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f51
+                 77a3c294d4462299
+       message = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f
+             k = d1f9f9e3535fd7a8255ec52568c0e585c5ecb78d31d8f03f
+                 f55a9cd6f6290869
+             r = 9ffc0783d6c45ce58716ef3417dd6978f7b88d5d2f92df1e
+                 1721f0cb4d26fe2b
+             s = ce0df9d03e9fdf9caed9fdefc13c1dfdcc23001c7204d001
+                 beaeb77ca8cf93d1
+
+A.2.5.  P-384 with SHAKE256 and KMAC256
+
+             x = 6b9d3dad2e1b8c1c05b19875b6659f4de23c3b667bf297ba
+                 9aa47740787137d896d5724e4c70a825f872c9ea60d2edf5
+            Ux = ec3a4e415b4e19a4568618029f427fa5da9a8bc4ae92e02e
+                 06aae5286b300c64def8f0ea9055866064a254515480bc13
+            Uy = 8015d9b72d7d57244ea8ef9ac0c621896708a59367f9dfb9
+                 f54ca84b3f1c9db1288b231c3ae0d4fe7344fd2533264720
+       message = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+             k = 2d0d3bf5fd52699ff8a3a5ac91aff3a5cbff48e3e59aea41
+                 d70484d4056db0da3e49de2e1397414c1297f7454360d759
+             r = 79d5312e2dc03a275ed4d03098558ca02828a90f2dacc49e
+                 19cc3db1789710cbf485ac008d40112947ed326fa876bcd6
+             s = 567fdabbaceed3472a80a01881ac34a07bbadea663205b4b
+                 6e39dde1d0db28d041a9bf1859691a0341edaf6a36ca2de5
+
+A.2.6.  P-521 with SHAKE256 and KMAC256
+
+             x = 00fad06daa62ba3b25d2fb40133da757205de67f5bb0018f
+                 ee8c86e1b68c7e75caa896eb32f1f47c70855836a6d16fcc
+                 1466f6d8fbec67db89ec0c08b0e996b83538
+            Ux = 01894550d0785932e00eaa23b694f213f8c3121f86dc97a0
+                 4e5a7167db4e5bcd371123d46e45db6b5d5370a7f20fb633
+                 155d38ffa16d2bd761dcac474b9a2f5023a4
+            Uy = 00493101c962cd4d2fddf782285e64584139c2f91b47f87f
+                 f82354d6630f746a28a0db25741b5b34a828008b22acc23f
+                 924faafbd4d33f81ea66956dfeaa2bfdfcf5
+       message = 73616d706c65
+             Z = 000102030405060708090a0b0c0d0e0f1011121314151617
+                 18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f
+                 303132333435363738393a3b3c3d3e3f4041
+             k = 01708a9671189ec8df2bd458d65941b0950caffa89518baf
+                 2c70322248724bae51947d397e4dbe727dff05a2b532d65a
+                 1a64619ed0dfdbfedd72a37468a30e46f99b
+             r = 01e6b8577abdfe9c85e67f11fbb03961e6ba56f5f007316e
+                 9a2d00a58059e4a01c405bacff0c03935744d40750765f4b
+                 ab19347b5d414ea0f9f343a906500d1d641a
+             s = 017d0765baa794b51f466f0c1d2fd0f297a468ee95973166
+                 0a8a9416c8b7b619ee10bea091e0df9bdfea51226ca6278a
+                 e37af78863961037c81e06b4a21ce0a7f736
+
+Appendix B.  Implementation Status
+
+   This section is to be removed before publishing as an RFC.
+
+   This section lists known implementations as of December 2026, as
+   proposed in [RFC7942].  The information is based on the source code
+   and has not been verified by the implementers.
+
+   Implementations of the constructions in this document:
+
+   *  Go [Go-ECDSA], version 1.27: The standard library uses Hedged
+      ECDSA as specified in Section 4 by default for P-224, P-256,
+      P-384, and P-521, and reproduces the test vectors with SHA-256,
+      SHA-384, and SHA-512 in Appendix A.  The public signing function
+      takes a hash value as input and always uses HMAC with SHA-512, see
+      Section 4.2.  Ed25519 signing is deterministic.
+
+   *  MySuiteA [MySuiteA]: C implementation by Danny Niu of Hedged EdDSA
+      and Hedged ECDSA.  It reproduces the EdDSA test vectors and the
+      ECDSA test vectors for P-256 with SHA-256, P-384 with SHA-384, and
+      P-256 with SHAKE128.
+
+   *  Ericsson: Python implementation of Hedged EdDSA and Hedged ECDSA,
+      including the variants with SHAKE and KMAC.  It was used to
+      generate the test vectors in Appendix A.
+
+   *  rusty_mill [rusty_mill]: Rust implementation of Hedged ECDSA for
+      P-256 and P-384.
+
+   *  scytale [scytale]: Rust implementation of Hedged ECDSA and Hedged
+      EdDSA.  Signing with Ed448 uses a Z of 32 octets and does not
+      match the test vectors.
+
+   Implementations of other hedged constructions, which do not match the
+   test vectors in this document:
+
+   *  Apple corecrypto [corecrypto]: Signing with Ed25519 and Ed448 is
+      hedged by default, based on an earlier version of this document
+      [Mattsson-04].  No attacks on that construction are known.  It was
+      later replaced by the construction in Section 3.
+
+   *  libsodium [libSodium]: Hedged Ed25519 is available as a compile-
+      time option.
+
+   *  noble-curves [noble-curves]: Hedged ECDSA is available as an
+      option, using Section 3.6 of [RFC6979].
+
+   *  OpenSSL [OpenSSL13a] [OpenSSL13b]: By default, ECDSA nonces are
+      generated from the private key, the message digest, and
+      randomness.
+
 Change log
 
    This section is to be removed before publishing as an RFC.
+
+   Changes from -05 to -06:
+
+   *  Added test vectors for Hedged EdDSA and Hedged ECDSA.
+
+   *  Added a derandomized signing interface with Z as an explicit
+      input, and an explanation of the length of Z.
+
+   *  Added section on algorithm names and identifiers.  No new
+      identifiers are defined.
+
+   *  Added an appendix on implementation status.
+
+   *  Clarified the use of KMAC: the output length is in bits and is now
+      called maclen, as hlen is the length of h1 in RFC 6979, and the
+      lengths of K and V and the block size for the zero padding are
+      stated.
+
+   *  Added a section on security properties.
+
+   *  Moved the recommendation of Hedged EdDSA for new deployments to
+      the introduction.
+
+   *  Clarified that HMAC can use another hash function when the signing
+      interface takes a hash value as input, as in RFC 6979.
+
+   *  Removed the option to use HMAC with SHAKE, which was not defined.
+      KMAC is recommended, and HMAC with another hash function is
+      allowed.
+
+   *  Made the statement on reuse of Z more precise, and removed the
+      statement that different signatures over equal messages prevent
+      information leakage.
+
+   *  Added IANA considerations.
+
+   *  Moved the requirements on Z to the section on the signing
+      interface and changed SHALL to MUST.
+
+   *  Shortened the list of RFCs that recommend deterministic
+      signatures, and removed the statement on alignment between IETF,
+      NIST, and BSI.
+
+   *  Updated the FIPS 204 reference to the final version and removed
+      unused references.
+
+   *  Added Danny Niu as author.
+
+   *  Restructured the document: the introduction now starts with what
+      the document does, subsections were added to the introduction, the
+      Hedged ECDSA section, and the security considerations, and the
+      test vectors are in an appendix.
+
+   *  Editorial changes.
+
+   Changes from -04 to -05:
+
+   *  Changed Hedged EdDSA to the construction suggested by Bernstein,
+      where prefix is hashed with Z before use.
+
+   *  Changed the KMAC output length to 8 · ⌈qlen / 8⌉.
+
+   *  Clarified that the number of zeroes in the padding is non-negative
+      and the smallest possible.
+
+   *  Described Z as the combination of entropy_input and nonce in
+      HMAC_DRBG.
+
+   *  Updated security considerations.
+
+   *  Editorial changes.
 
    Changes from -03 to -04:
 
@@ -756,12 +1233,13 @@ Change log
 
 Acknowledgments
 
-   The authors would like to thank Tony Arcieri, Uri Blumenthal, Carsten
-   Bormann, Taylor R Campbell, Quynh Dang, Håkan Englund, Janos Follath,
-   Phillip Hallam-Baker, Chelsea Komlo, Niklas Lindskog, Ilari
-   Liusvaara, Danny Niu, Jim Schaad, Ruggero Susella, Daniel
-   J. Bernstein, Filippo Valsorda, and Sönke Jendral for their valuable
-   comments and feedback.
+   The authors would like to thank Tony Arcieri, Daniel J. Bernstein,
+   Uri Blumenthal, Carsten Bormann, Dan Brown, Taylor R Campbell, Quynh
+   Dang, Håkan Englund, Janos Follath, Phillip Hallam-Baker, Sönke
+   Jendral, Simon Josefsson, Alicja Kario, Chelsea Komlo, Niklas
+   Lindskog, Ilari Liusvaara, Neil Madden, Natanael, Christopher Patton,
+   Yolan Romailler, Jim Schaad, Ruggero Susella, and Filippo Valsorda
+   for their valuable comments and feedback.
 
 Authors' Addresses
 
@@ -778,3 +1256,7 @@ Authors' Addresses
    Sini Ruohomaa
    Ericsson
    Email: sini.ruohomaa@ericsson.com
+
+
+   Danny Niu
+   Email: dannyniu@hotmail.com
