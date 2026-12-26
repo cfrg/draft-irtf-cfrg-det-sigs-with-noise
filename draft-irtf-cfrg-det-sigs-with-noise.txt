@@ -482,13 +482,13 @@ Table of Contents
    first order DPA attacks by mixing prefix with Z before mixing it with
    any public variable data (message or context).  Similarly, the Hedged
    ECDSA construction mixes x with a state randomized by Z before mixing
-   it with public variable data (h1).  The random bytes Z are re-used in
-   steps (d) and (f) of Hedged ECDSA to align with HMAC_DRBG.  This may
-   make certain DPA attacks easier than if randomness had been sampled
-   fresh for each respective step.  Note however that V is updated
-   between the steps and that the secret key x is processed in a new
-   input block of the hash function after processing V and Z in each
-   respective step.
+   it with public variable data (h1).  This protection relies on Z being
+   unknown to the attacker.  The random bytes Z are re-used in steps (d)
+   and (f) of Hedged ECDSA to align with HMAC_DRBG.  This may make
+   certain DPA attacks easier than if randomness had been sampled fresh
+   for each respective step.  Note however that V is updated between the
+   steps and that the secret key x is processed in a new input block of
+   the hash function after processing V and Z in each respective step.
 
    Implementations need to follow best practices on how to protect
    against all side-channel attacks, not just attacks that exploit
