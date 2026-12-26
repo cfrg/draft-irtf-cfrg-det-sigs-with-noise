@@ -707,7 +707,7 @@ EdDSA as specified in {{RFC8032}} provides strong unforgeability under chosen me
 
 ECDSA is intended to provide existential unforgeability under chosen message attacks (EUF-CMA) but not SUF-CMA, as (r, -s mod q) is also a valid signature when (r, s) is. Countermeasures against this malleability, such as only accepting signatures where s is at most q/2 {{BIP146}}, can continue to be used, but are not compliant with {{FIPS-186-5}}.
 
-Some beyond unforgeability features (BUFF) {{CDFFJ21}}, such as message-bound signatures (MBS) and malicious-strong universal exclusive ownership (M-S-UEO), only depend on verification, which is not changed by this document. EdDSA provides MBS, and M-S-UEO when small order elements are rejected {{BCJZ21}}. This is not required by {{RFC8032}} and is only done by some libraries {{CGN20}}. ECDSA provides neither MBS nor M-S-UEO.
+Some beyond unforgeability features (BUFF) {{CDFFJ21}}, such as message-bound signatures (MBS) and malicious-strong universal exclusive ownership (M-S-UEO), only depend on verification, which is not changed by this document. EdDSA provides MBS and M-S-UEO when small order elements are rejected {{BCJZ21}}. This is not required by {{RFC8032}} and is only done by some libraries {{CGN20}}. ECDSA provides neither MBS nor M-S-UEO.
 
 ## Side-Channel and Fault Injection Attacks
 
