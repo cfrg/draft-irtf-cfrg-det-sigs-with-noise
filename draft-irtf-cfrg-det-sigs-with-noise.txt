@@ -463,7 +463,7 @@ Table of Contents
    Some beyond unforgeability features (BUFF) [CDFFJ21], such as
    message-bound signatures (MBS) and malicious-strong universal
    exclusive ownership (M-S-UEO), only depend on verification, which is
-   not changed by this document.  EdDSA provides MBS, and M-S-UEO when
+   not changed by this document.  EdDSA provides MBS and M-S-UEO when
    small order elements are rejected [BCJZ21].  This is not required by
    [RFC8032] and is only done by some libraries [CGN20].  ECDSA provides
    neither MBS nor M-S-UEO.
