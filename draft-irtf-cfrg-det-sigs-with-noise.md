@@ -703,7 +703,7 @@ The constructions in this document follow the high-level approach in {{XEdDSA}} 
 
 ## Security Properties
 
-EdDSA as specified in {{RFC8032}} provides strong unforgeability under chosen message attacks (SUF-CMA) {{BCJZ21}}. This depends on the verification checks in {{RFC8032}}, which are not changed by this document, see Section 8.4 of {{RFC8032}}. Note that many implementations of Ed25519 are not compliant with {{RFC8032}} and do not provide SUF-CMA {{CGN20}}.
+EdDSA as specified in {{RFC8032}} provides strong unforgeability under chosen message attacks (SUF-CMA) {{BCJZ21}}. This depends on the verification checks in {{RFC8032}}, which are not changed by this document. Note that many implementations of Ed25519 are not compliant with {{RFC8032}} and do not provide SUF-CMA {{CGN20}}.
 
 ECDSA is intended to provide existential unforgeability under chosen message attacks (EUF-CMA) but not SUF-CMA, as (r, -s mod q) is also a valid signature when (r, s) is. Countermeasures against this malleability, such as only accepting signatures where s is at most q/2 {{BIP146}}, can continue to be used, but are not compliant with {{FIPS-186-5}}.
 
